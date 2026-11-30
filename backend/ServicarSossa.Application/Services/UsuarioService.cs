@@ -66,7 +66,7 @@ public class UsuarioService(
             Username = username,
             PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.Password),
             RolId = dto.RolId,
-            Telefono = string.IsNullOrWhiteSpace(dto.Telefono) ? null : dto.Telefono.Trim(),
+            Telefono = Formatos.NormalizarTelefono(dto.Telefono),
             Estado = EstadoUsuario.Activo,
             FechaRegistro = DateTime.UtcNow
         };
@@ -105,7 +105,7 @@ public class UsuarioService(
         usuario.Apellido = dto.Apellido.Trim();
         usuario.Email = email;
         usuario.RolId = dto.RolId;                                  // USU005
-        usuario.Telefono = string.IsNullOrWhiteSpace(dto.Telefono) ? null : dto.Telefono.Trim();
+        usuario.Telefono = Formatos.NormalizarTelefono(dto.Telefono);
 
         await auditor.RegistrarAsync(
             actorId, AccionAuditoria.Editar, "Usuario", id,

@@ -849,11 +849,26 @@ public class OrdenService(
             return Result<OrdenDetalleResponseDto>.NoEncontrado(
                 $"El servicio {ordenServicioId} no pertenece a la orden {ordenId}.");
 
+        // Sus repuestos se van con él: sueltos en la orden no se verían en
+        // ninguna tarjeta y se descontarían del stock al cerrar. El stock no
+        // se toca aquí porque recién se descuenta al cerrar la orden.
+        var suyos = (await ordenRepuestos.FindAsync(r => r.OrdenServicioId == ordenServicioId, ct)).ToList();
+        foreach (var linea in suyos) ordenes.QuitarRepuesto(linea);
+
         ordenes.QuitarServicio(servicio);
 
+        var nombres = new List<string>();
+        foreach (var r in suyos)
+        {
+            var nombre = r.Descripcion;
+            if (r.RepuestoId is not null)
+                nombre = (await repuestos.FirstOrDefaultAsync(x => x.RepuestoId == r.RepuestoId, ct))?.Nombre ?? r.RepuestoId;
+            nombres.Add($"{nombre} × {r.Cantidad}");
+        }
+        var conRepuestos = suyos.Count == 0 ? "" : " con sus repuestos: " + string.Join(", ", nombres);
         await auditor.RegistrarAsync(
             usuarioId, AccionAuditoria.Eliminar, "Orden", ordenId,
-            $"Quitó el servicio “{NombreDe(servicio)}” (Bs {servicio.Precio:N2}) de la orden {ordenId}.", ct);
+            $"Quitó el servicio “{NombreDe(servicio)}” (Bs {servicio.Precio:N2}) de la orden {ordenId}{conRepuestos}.", ct);
 
         await ordenes.SaveChangesAsync(ct);
 

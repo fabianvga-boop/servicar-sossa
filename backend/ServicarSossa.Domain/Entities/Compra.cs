@@ -1,3 +1,4 @@
+using ServicarSossa.Domain.Atributos;
 namespace ServicarSossa.Domain.Entities;
 
 /// <summary>
@@ -13,6 +14,7 @@ public class Compra
     public string? ProveedorId { get; set; }
 
     /// <summary>Texto libre opcional: "Feria 16 de Julio", "mecánico de otro taller".</summary>
+    [EnMayusculas]
     public string? Referencia { get; set; }
 
     public bool EsOcasional => ProveedorId is null;

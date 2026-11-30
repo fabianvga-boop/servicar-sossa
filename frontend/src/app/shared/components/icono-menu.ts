@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { Component, computed, input } from '@angular/core';
 
 /** Nombres válidos de ícono para el menú lateral. */
 export type NombreIconoMenu =
@@ -24,12 +24,28 @@ export type NombreIconoMenu =
   | 'menu';
 
 /**
- * Íconos de trazo para el menú lateral, en vez de emoji: se ven iguales en
- * cualquier sistema operativo y heredan el color del enlace (stroke="currentColor").
+ * Módulos con ícono sólido de Icons8 (public/iconos-menu). El PNG se usa como
+ * máscara y se pinta con currentColor, así hereda el color del enlace igual
+ * que los de trazo. La licencia gratuita exige el crédito, que va en el ingreso.
+ */
+const GLIFOS: Partial<Record<NombreIconoMenu, string>> = {
+  panel: 'panel', ordenes: 'ordenes', diagnosticos: 'diagnosticos', catalogo: 'catalogo',
+  clientes: 'clientes', vehiculos: 'vehiculos', repuestos: 'repuestos', proveedores: 'proveedores',
+  compras: 'compras', ventas: 'ventas', proformas: 'proformas', pagos: 'pagos',
+  comisiones: 'comisiones', usuarios: 'usuarios', reportes: 'reportes', auditoria: 'auditoria',
+};
+
+/**
+ * Íconos del menú lateral, en vez de emoji: se ven iguales en cualquier
+ * sistema operativo y heredan el color del enlace. Los módulos usan los
+ * glifos sólidos; el resto (buscar, menú, completado…) sigue en trazo.
  */
 @Component({
   selector: 'app-icono-menu',
   template: `
+    @if (glifo(); as g) {
+      <span class="glifo" [style.--glifo]="g"></span>
+    } @else {
     @switch (nombre()) {
       @case ('panel') {
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
@@ -132,6 +148,7 @@ export type NombreIconoMenu =
         </svg>
       }
     }
+    }
   `,
   styles: `
     :host {
@@ -139,13 +156,27 @@ export type NombreIconoMenu =
       align-items: center;
       justify-content: center;
     }
+    /* El tamaño se puede cambiar desde afuera con --tam-icono (barra del celular, hoja Nuevo). */
     svg {
-      width: 19px;
-      height: 19px;
+      width: var(--tam-icono, 19px);
+      height: var(--tam-icono, 19px);
       flex-shrink: 0;
+    }
+    .glifo {
+      width: var(--tam-icono, 19px);
+      height: var(--tam-icono, 19px);
+      flex-shrink: 0;
+      background: currentColor;
+      -webkit-mask: var(--glifo) center / contain no-repeat;
+      mask: var(--glifo) center / contain no-repeat;
     }
   `,
 })
 export class IconoMenu {
   readonly nombre = input.required<NombreIconoMenu>();
+
+  protected readonly glifo = computed(() => {
+    const archivo = GLIFOS[this.nombre()];
+    return archivo ? `url(/iconos-menu/${archivo}.png)` : null;
+  });
 }

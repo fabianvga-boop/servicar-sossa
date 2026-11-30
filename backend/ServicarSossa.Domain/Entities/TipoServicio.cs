@@ -1,3 +1,4 @@
+using ServicarSossa.Domain.Atributos;
 using ServicarSossa.Domain.Enums;
 
 namespace ServicarSossa.Domain.Entities;
@@ -6,7 +7,9 @@ namespace ServicarSossa.Domain.Entities;
 public class TipoServicio
 {
     public string ServicioId { get; set; } = string.Empty;   // SER-001
+    [EnMayusculas]
     public string Nombre { get; set; } = string.Empty;
+    [EnMayusculas]
     public string? Descripcion { get; set; }
     public decimal PrecioBase { get; set; }
     public EstadoServicio Estado { get; set; } = EstadoServicio.Activo;

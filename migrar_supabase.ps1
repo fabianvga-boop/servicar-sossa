@@ -70,8 +70,12 @@ $migraciones = @(
     'migracion_compra_ocasional.sql',
     'migracion_kardex.sql',
     'migracion_quitar_plantillas.sql',
+    'migracion_foto_trabajo.sql',
     'migracion_inspeccion_diagnostico.sql',
-    'migracion_depuracion_facturas_permisos.sql'
+    'migracion_depuracion_facturas_permisos.sql',
+    'migracion_documento_cliente.sql',
+    'migracion_placa_vehiculo.sql',
+    'migracion_datos_mayusculas.sql'
 )
 
 function Consultar($sql) {
@@ -120,6 +124,14 @@ if ($tieneProformas) {
     Write-Host "    proformas NO existe -> se aplicara la migracion (paso irreversible)" -ForegroundColor Yellow
     $filas = Consultar "SELECT count(*) FROM facturas;"
     Write-Host "    filas en facturas que se recodificaran a PRF-: $filas"
+}
+
+# Despues de la depuracion (sin SIAT) la tabla facturas ya no existe, y
+# migracion_siat_preparacion.sql le pone una llave foranea: re-aplicarla falla.
+# Lo que agregaba lo vuelve a quitar la depuracion, asi que se saltea.
+if ($tieneProformas -and -not ($tablas -contains 'facturas')) {
+    Write-Host "    facturas NO existe (depuracion ya aplicada) -> se saltea migracion_siat_preparacion.sql" -ForegroundColor Yellow
+    $migraciones = $migraciones | Where-Object { $_ -ne 'migracion_siat_preparacion.sql' }
 }
 
 if ($SoloSimular) {

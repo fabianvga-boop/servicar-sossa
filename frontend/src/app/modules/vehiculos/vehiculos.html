@@ -112,7 +112,7 @@
               Sin fotos del vehículo
             </span>
           }
-          <app-placa class="foto-placa" [valor]="vehiculo.placa" />
+          <app-placa class="foto-placa" [valor]="vehiculo.placa" [pais]="nombrePais(vehiculo.paisPlaca)" />
         </div>
 
         <div class="cuerpo">
@@ -201,7 +201,24 @@
 
       <div class="rejilla">
         <div class="campo">
-          <label for="placa">Placa <span class="obligatorio">*</span></label>
+          <div class="campo-cabecera">
+            <label for="placa">Placa <span class="obligatorio">*</span></label>
+            <span class="prefijo-pais" role="radiogroup" aria-label="País de la placa">
+              @for (p of PAISES_PLACA; track p.valor) {
+                <label class="prefijo-opcion" [class.elegida]="paisPlacaSel() === p.valor">
+                  <input
+                    type="radio"
+                    formControlName="paisPlaca"
+                    [value]="p.valor"
+                    [attr.aria-label]="'Placa de ' + p.pais"
+                    (change)="cambioPaisPlaca()"
+                  />
+                  <app-bandera [pais]="p.pais" />
+                  <span>{{ p.corto }}</span>
+                </label>
+              }
+            </span>
+          </div>
           <input
             id="placa"
             formControlName="placa"
@@ -212,12 +229,12 @@
             (input)="onPlacaInput($any($event.target).value)"
           />
           @if (placaActual().trim()) {
-            <span class="vista-previa-placa"><app-placa [valor]="placaActual()" /></span>
+            <span class="vista-previa-placa"><app-placa [valor]="placaActual()" [pais]="nombrePais(paisPlacaSel())" /></span>
           }
           @if (error('placa'); as mensaje) {
             <span class="campo-error">{{ mensaje }}</span>
           } @else {
-            <span class="campo-ayuda">No puede repetirse entre vehículos.</span>
+            <span class="campo-ayuda">{{ ayudaPlaca() }}</span>
           }
         </div>
 
@@ -229,12 +246,11 @@
             min="1900"
             max="2100"
             formControlName="anio"
+            appSoloEnteros
             [class.invalido]="invalido('anio')"
           />
           @if (error('anio'); as mensaje) {
             <span class="campo-error">{{ mensaje }}</span>
-          } @else {
-            <span class="campo-ayuda">Se ofrece el año actual; cámbielo si no.</span>
           }
         </div>
       </div>
@@ -309,7 +325,7 @@
 
         <div class="campo">
           <label for="kilometraje">Kilometraje</label>
-          <input id="kilometraje" type="number" min="0" formControlName="kilometraje" placeholder="No se sabe" />
+          <input id="kilometraje" type="number" min="0" formControlName="kilometraje" appSoloEnteros placeholder="No se sabe" />
           <span class="campo-ayuda">Déjelo vacío si no se sabe.</span>
         </div>
       </div>
@@ -318,13 +334,13 @@
         <div class="campo">
           <label for="numMotor">N.º de motor</label>
           <input id="numMotor" formControlName="numMotor" />
-          <span class="campo-ayuda">Opcional. No puede repetirse en otro vehículo.</span>
+          <span class="campo-ayuda">Opcional.</span>
         </div>
 
         <div class="campo">
           <label for="numChasis">N.º de chasis</label>
           <input id="numChasis" formControlName="numChasis" />
-          <span class="campo-ayuda">Opcional. No puede repetirse en otro vehículo.</span>
+          <span class="campo-ayuda">Opcional.</span>
         </div>
       </div>
     </form>

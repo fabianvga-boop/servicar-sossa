@@ -1,9 +1,10 @@
 using System.ComponentModel.DataAnnotations;
+using ServicarSossa.Application.Common;
 
 namespace ServicarSossa.Application.DTOs.Proveedores;
 
 /// <summary>USU028 — alta y edición de proveedor.</summary>
-public class ProveedorRequestDto
+public class ProveedorRequestDto : IValidatableObject
 {
     [Required(ErrorMessage = "El nombre del proveedor es obligatorio.")]
     [MaxLength(150)]
@@ -12,7 +13,6 @@ public class ProveedorRequestDto
     [MaxLength(100)]
     public string? Contacto { get; set; }
 
-    [Phone(ErrorMessage = "El formato del teléfono no es válido.")]
     [MaxLength(20)]
     public string? Telefono { get; set; }
 
@@ -22,6 +22,12 @@ public class ProveedorRequestDto
 
     [MaxLength(200)]
     public string? Direccion { get; set; }
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext _)
+    {
+        var telefono = Formatos.ErrorTelefono(Telefono);
+        if (telefono is not null) yield return new ValidationResult(telefono, [nameof(Telefono)]);
+    }
 }
 
 /// <summary>Salida pública de un proveedor.</summary>

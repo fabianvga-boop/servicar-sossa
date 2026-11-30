@@ -762,6 +762,12 @@ export class OrdenDetalle implements ConfirmarSalida {
    */
   protected readonly servicioRepuesto = signal('');
 
+  /** El trabajo que se está modificando en un panel: su tarjeta queda remarcada. */
+  protected readonly trabajoEnEdicion = computed(() => {
+    if (this.panelRepuesto()) return this.servicioRepuesto() || null;
+    return this.editandoRepuesto()?.ordenServicioId ?? this.editandoServicio()?.ordenServicioId ?? null;
+  });
+
   protected readonly servicioDelRepuesto = computed(
     () => this.orden()?.servicios.find((s) => s.ordenServicioId === this.servicioRepuesto()) ?? null,
   );
@@ -858,7 +864,7 @@ export class OrdenDetalle implements ConfirmarSalida {
       const yaCubierto = this.lineaQueYaCubre(r, servicio);
       const marcas: MarcaOpcion[] = [];
       if (yaCubierto) {
-        marcas.push({ texto: `✖ Ya lleva ${yaCubierto.nombreRepuesto} (${yaCubierto.cantidad})`, tono: 'roja' });
+        marcas.push({ texto: yaCubierto.repuestoId === r.repuestoId ? `Ya cargado × ${yaCubierto.cantidad}` : `Reemplaza a ${yaCubierto.nombreRepuesto}`, tono: 'gris' });
       }
 
       // 1. Si sirve para el servicio elegido (solo si el servicio lleva categorías).
@@ -897,14 +903,12 @@ export class OrdenDetalle implements ConfirmarSalida {
         detalle: new BolivianosPipe().transform(r.precioVenta),
         // El mecánico no puede registrar un repuesto de otra categoría; el
         // Administrador sí, escribiendo el motivo (se le pide al agregar).
-        // Repetir lo que el trabajo ya lleva no se permite a nadie.
-        deshabilitada: r.stockActual === 0 || !!yaCubierto || (otra && !esAdministrador),
+        // Si el trabajo ya lo lleva, elegirlo sirve para cambiar su cantidad.
+        deshabilitada: r.stockActual === 0 || (!yaCubierto && otra && !esAdministrador),
         razonDeshabilitada:
           r.stockActual === 0
             ? 'Sin stock disponible'
-            : yaCubierto
-              ? `${servicio ? `“${servicio.nombreServicio}”` : 'La orden'} ya lleva ${yaCubierto.nombreRepuesto} (${yaCubierto.cantidad}). Si hace falta más cantidad, edite esa línea; si era otro repuesto, quite primero el anterior.`
-              : `${servicio ? this.textoNoCorresponde(r, servicio) : ''}. Solo el Administrador puede registrarlo aquí.`,
+            : `${servicio ? this.textoNoCorresponde(r, servicio) : ''}. Solo el Administrador puede registrarlo aquí.`,
       };
     });
   });
@@ -1106,6 +1110,7 @@ export class OrdenDetalle implements ConfirmarSalida {
     this.panelMecanico.set(false);
     this.panelServicio.set(false);
     this.panelRepuesto.set(false);
+    this.cambiandoLinea.set(null);
     this.porCerrar.set(false);
     this.porCancelar.set(false);
   }
@@ -1238,7 +1243,42 @@ export class OrdenDetalle implements ConfirmarSalida {
       .subscribe(this.aplicar('Repuesto corregido.'));
   }
 
-  // --- Mecánicos (USU022) --------------------------------------------------
+  /** Línea que se está cambiando por otro repuesto desde «Editar repuesto». */
+  protected readonly cambiandoLinea = signal<OrdenRepuesto | null>(null);
+
+  /** Desde «Editar repuesto»: abre el panel del trabajo para elegir el que va en su lugar. */
+  protected cambiarPorOtroRepuesto(linea: OrdenRepuesto): void {
+    const servicio = this.orden()?.servicios.find((s) => s.ordenServicioId === linea.ordenServicioId);
+    this.editandoRepuesto.set(null);
+    this.abrirPanelRepuesto(servicio);
+    this.cambiandoLinea.set(linea);
+    this.nuevoRepuesto.cantidad = linea.cantidad;
+  }
+
+  protected subtituloPanelRepuesto(): string {
+    const trabajo = this.servicioDelRepuesto()?.nombreServicio;
+    const linea = this.cambiandoLinea();
+    if (linea) return `${trabajo ?? ''} · en lugar de ${linea.nombreRepuesto} × ${linea.cantidad}`;
+    return trabajo ?? 'Elija abajo para qué trabajo es';
+  }
+
+  /** Quitar desde «Editar repuesto»; el único de un trabajo completado se cambia, no se quita. */
+  protected quitarDesdeEdicion(linea: OrdenRepuesto): void {
+    const servicio = this.orden()?.servicios.find((s) => s.ordenServicioId === linea.ordenServicioId);
+    if (
+      servicio?.requiereRepuesto &&
+      servicio.estado === EstadoServicioOrden.Completado &&
+      this.repuestosDe(servicio).length === 1
+    ) {
+      this.notificacion.advertencia(
+        `Es el único repuesto de “${servicio.nombreServicio}”, que ya está completado. Use Cambiar por otro repuesto.`,
+      );
+      return;
+    }
+    this.quitarRepuesto(linea);
+  }
+
+  // --- Mecánicos (USU022)--------------------------------------------------
 
   protected abrirPanelMecanico(): void {
     this.mecanicoSeleccionado = '';
@@ -1501,7 +1541,29 @@ export class OrdenDetalle implements ConfirmarSalida {
       });
   }
 
+  /** Trabajo con repuestos que espera confirmación para quitarse junto con ellos. */
+  protected readonly trabajoPorQuitar = signal<OrdenServicio | null>(null);
+
+  /** "ACEITE 10W40 × 4, FILTRO × 1": lo que se va con el trabajo. */
+  protected textoQuitarTrabajo(servicio: OrdenServicio): string {
+    return `Se quitará “${servicio.nombreServicio}” y sus repuestos: ${this.resumenRepuestosDe(servicio)}.`;
+  }
+
+  protected confirmarQuitarTrabajo(): void {
+    const servicio = this.trabajoPorQuitar();
+    if (!servicio) return;
+    this.procesando.set(true);
+    this.servicio
+      .quitarServicio(this.id(), servicio.ordenServicioId)
+      .subscribe(this.aplicar(`Se quitó “${servicio.nombreServicio}” con sus repuestos.`, () => this.trabajoPorQuitar.set(null)));
+  }
+
   protected quitarServicio(servicio: OrdenServicio): void {
+    // Con repuestos se pregunta antes: deshacer solo sabría volver a crear el trabajo.
+    if (this.repuestosDe(servicio).length > 0) {
+      this.trabajoPorQuitar.set(servicio);
+      return;
+    }
     this.procesando.set(true);
 
     this.servicio.quitarServicio(this.id(), servicio.ordenServicioId).subscribe(
@@ -1612,6 +1674,7 @@ export class OrdenDetalle implements ConfirmarSalida {
     );
 
     this.nuevoRepuesto = this.repuestoVacio();
+    this.cambiandoLinea.set(null);
     this.nuevoRepuesto.ordenServicioId =
       servicio?.ordenServicioId ??
       (enCurso.length === 1
@@ -1640,6 +1703,9 @@ export class OrdenDetalle implements ConfirmarSalida {
   protected onRepuestoSeleccionado(repuestoId: string): void {
     const repuesto = this.repuestos().find((r) => r.repuestoId === repuestoId);
     this.nuevoRepuesto.precioUnitario = repuesto?.precioVenta ?? null;
+    const linea = this.lineaDelMismoRepuesto();
+    this.nuevoRepuesto.cantidad = linea ? linea.cantidad : (this.cambiandoLinea()?.cantidad ?? 1);
+    if (linea) this.nuevoRepuesto.precioUnitario = linea.precioUnitario;
   }
 
   /** Al cambiar el origen se limpian los campos que dejan de aplicar. */
@@ -1712,15 +1778,34 @@ export class OrdenDetalle implements ConfirmarSalida {
     const servicio = this.orden()?.servicios.find((s) => s.ordenServicioId === ordenServicioId) ?? null;
     const elegido = this.repuestos().find((r) => r.repuestoId === repuestoId)
       ?? this.clasificacionRepuestos()?.find((c) => c.repuesto.repuestoId === repuestoId)?.repuesto;
+    // Llegó con «Cambiar por otro repuesto»: ya se sabe qué línea sale, no se pregunta.
+    // Si eligió el mismo repuesto, solo se corrige su cantidad (lo resuelve el bloque de abajo).
+    const cambiando = this.cambiandoLinea();
+    if (
+      cambiando &&
+      cambiando.ordenServicioId === ordenServicioId &&
+      !(origen === OrigenRepuesto.Inventario && repuestoId === cambiando.repuestoId)
+    ) {
+      this.nuevoRepuesto.reemplazaOrdenRepuestoId = cambiando.ordenRepuestoId;
+    }
     // Lo que ya lleva el trabajo y se superpone con lo nuevo: se ofrece reemplazarlo.
     if (!this.nuevoRepuesto.reemplazaOrdenRepuestoId && servicio) {
       const choque = this.lineaAReemplazar(origen, elegido ?? null, servicio);
       if (choque) {
         const l = choque.linea;
         if (choque.mismo) {
-          this.notificacion.advertencia(
-            `“${servicio.nombreServicio}” ya lleva “${l.nombreRepuesto}” (${l.cantidad}). Si hace falta más cantidad, edite esa línea.`,
-          );
+          // El mismo repuesto no se repite: se cambia la cantidad de esa línea.
+          if (cantidad === l.cantidad && (!this.puedeGestionar() || precioUnitario === l.precioUnitario)) {
+            this.cerrarPaneles();
+            return;
+          }
+          this.procesando.set(true);
+          this.servicio
+            .editarRepuesto(this.id(), l.ordenRepuestoId, {
+              cantidad,
+              precioUnitario: this.puedeGestionar() ? precioUnitario : null,
+            })
+            .subscribe(this.aplicar(`${l.nombreRepuesto} × ${cantidad}.`));
           return;
         }
         this.reemplazo.set({
@@ -1932,10 +2017,31 @@ export class OrdenDetalle implements ConfirmarSalida {
     this.nuevoRepuesto.repuestoId = repuesto.repuestoId;
     this.nuevoRepuesto.precioUnitario = repuesto.precioVenta;
     this.nuevoRepuesto.reemplazaOrdenRepuestoId = '';
+    // Si el trabajo ya lo lleva, se parte de su cantidad para cambiarla.
+    const linea = this.lineaDelMismoRepuesto();
+    this.nuevoRepuesto.cantidad = linea ? linea.cantidad : (this.cambiandoLinea()?.cantidad ?? 1);
+    if (linea) this.nuevoRepuesto.precioUnitario = linea.precioUnitario;
+    // La cantidad y el botón quedan abajo del mosaico: se baja solo hasta ahí.
+    setTimeout(() =>
+      document.getElementById('cantidad-repuesto')?.scrollIntoView({ behavior: 'smooth', block: 'center' }),
+    );
+  }
+
+  /** La línea del trabajo elegido que ya lleva el repuesto elegido del almacén, si la hay. */
+  protected lineaDelMismoRepuesto(): OrdenRepuesto | null {
+    const { origen, repuestoId, ordenServicioId } = this.nuevoRepuesto;
+    if (origen !== OrigenRepuesto.Inventario || !repuestoId || !ordenServicioId) return null;
+    return (
+      this.orden()?.repuestos.find(
+        (r) => r.ordenServicioId === ordenServicioId && r.repuestoId === repuestoId,
+      ) ?? null
+    );
   }
 
   protected elegirServicioDelRepuesto(ordenServicioId: string): void {
     this.nuevoRepuesto.reemplazaOrdenRepuestoId = '';
+    // Otro trabajo: ya no se está cambiando la línea del anterior.
+    if (ordenServicioId !== this.cambiandoLinea()?.ordenServicioId) this.cambiandoLinea.set(null);
     // Siempre hay un trabajo elegido: tocar el mismo no lo suelta, solo cambia al tocar otro.
     this.nuevoRepuesto.ordenServicioId = ordenServicioId;
     this.servicioRepuesto.set(ordenServicioId);
@@ -1955,7 +2061,10 @@ export class OrdenDetalle implements ConfirmarSalida {
       this.nuevoRepuesto.origen === OrigenRepuesto.Inventario
         ? this.repuestoElegido()?.nombre
         : this.nuevoRepuesto.descripcion.trim();
-    return nombre ? `Agregar ${cantidad} × ${nombre}` : 'Elija el repuesto';
+    if (!nombre) return 'Elija el repuesto';
+    return this.lineaDelMismoRepuesto() || this.cambiandoLinea()
+      ? `Cambiar a ${cantidad} × ${nombre}`
+      : `Agregar ${cantidad} × ${nombre}`;
   }
 
   /** Para lo que trae el cliente o se compra afuera: nombres comunes con un toque. */

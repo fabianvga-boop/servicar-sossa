@@ -2513,6 +2513,7 @@ table.tabla th.num {
   }
 
   .barra-movil .tab svg { width: 22px; height: 22px; }
+  .barra-movil .tab app-icono-menu { --tam-icono: 22px; }
 
   .barra-movil .tab.activo { color: var(--brand); }
 
@@ -2740,6 +2741,7 @@ table.tabla th.num {
   }
 
   .accion-cuadro svg { width: 22px; height: 22px; }
+  .accion-cuadro app-icono-menu { --tam-icono: 22px; }
 
   .accion-cuadro.tono-rojo { background: var(--brand-soft); color: var(--brand); }
   .accion-cuadro.tono-azul { background: var(--azul-100); color: var(--azul-700); }
@@ -2899,4 +2901,120 @@ table.tabla th.num {
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   line-height: 1.35;
+}
+
+/* ------------------------------------------------ Botones de país
+   Documento, teléfono y placa: con pocas opciones, botones con la bandera
+   se leen mejor que una lista desplegable, y los países quedan a la vista.
+   Viven en la línea del rótulo (.campo-cabecera) para no quitarle ancho al
+   dato que se escribe debajo. */
+.prefijo-pais {
+  display: inline-flex;
+  gap: 3px;
+  flex: 0 0 auto;
+}
+
+.prefijo-opcion {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 0 4px;
+  height: 26px;
+  border: 1px solid var(--gris-300);
+  border-radius: 999px;
+  background: var(--blanco);
+  color: var(--gris-500);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s, color 0.15s;
+}
+
+.prefijo-opcion app-bandera {
+  opacity: 0.45;
+  transition: opacity 0.15s;
+}
+
+.prefijo-opcion:hover {
+  border-color: var(--gris-400);
+}
+
+.prefijo-opcion.elegida {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.prefijo-opcion.elegida app-bandera {
+  opacity: 1;
+}
+
+/* El punto del radio no se ve, pero sigue ahí para el teclado y el lector de
+   pantalla: por eso se oculta con opacidad y no con display:none. */
+.prefijo-opcion input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  margin: 0;
+  pointer-events: none;
+}
+
+.prefijo-opcion:has(input:focus-visible) {
+  outline: 2px solid var(--brand);
+  outline-offset: 1px;
+}
+
+.campo-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 6px;
+  min-height: 26px;
+}
+
+/* El rótulo no se parte: si no entran los botones, bajan ellos enteros a la
+   línea siguiente, en vez de dejar el asterisco solo en otra línea. */
+.campo-cabecera > label {
+  margin: 0;
+  white-space: nowrap;
+}
+
+.prefijo-opcion app-bandera svg {
+  width: 14px;
+  height: 10px;
+}
+
+/* Los botones de país son <label>: la regla general de los rótulos de campo
+   les pondría su letra y su margen. Se fija aquí, con más peso. */
+.campo-cabecera .prefijo-opcion {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.campo-cabecera .prefijo-opcion.elegida {
+  font-weight: 600;
+}
+
+/* ------------------------------------------------ Datos en MAYÚSCULAS
+   El sistema guarda en mayúsculas los datos que escribe una persona (lo hace
+   el servidor al guardar). Aquí solo se adelanta lo mismo a la vista, para
+   que lo que se escribe se vea igual a como va a quedar.
+   Quedan en minúsculas el correo, el usuario y las contraseñas (también con
+   «Mostrar», que las vuelve texto), y cualquier campo con .sin-mayusculas.
+   La interfaz (rótulos, botones, menús) no cambia: solo los datos. */
+input:not([type]):not([autocomplete='username']):not([autocomplete*='password']):not([formcontrolname='username']):not(.sin-mayusculas),
+input[type='text']:not([autocomplete='username']):not([autocomplete*='password']):not([formcontrolname='username']):not(.sin-mayusculas),
+input[type='search']:not(.sin-mayusculas),
+textarea:not(.sin-mayusculas) {
+  text-transform: uppercase;
+}
+
+/* El texto de muestra es una indicación, no un dato: queda como está. */
+input::placeholder,
+textarea::placeholder {
+  text-transform: none;
 }

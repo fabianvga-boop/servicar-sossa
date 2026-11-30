@@ -15,6 +15,48 @@ namespace ServicarSossa.Infrastructure.Data;
 /// </summary>
 public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
 {
+    // ------------------------------------------------------- Datos en MAYÚSCULAS
+    // Los campos marcados con [EnMayusculas] se convierten justo antes de guardar:
+    // así la regla vale para cualquier servicio que cree o edite la entidad.
+
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<Type, System.Reflection.PropertyInfo[]>
+        CamposEnMayusculas = new();
+
+    private static System.Reflection.PropertyInfo[] CamposDe(Type tipo) =>
+        CamposEnMayusculas.GetOrAdd(tipo, t => t.GetProperties()
+            .Where(p => p.PropertyType == typeof(string)
+                        && p.CanWrite
+                        && p.IsDefined(typeof(ServicarSossa.Domain.Atributos.EnMayusculasAttribute), true))
+            .ToArray());
+
+    private void PasarAMayusculas()
+    {
+        foreach (var entrada in ChangeTracker.Entries())
+        {
+            if (entrada.State is not (EntityState.Added or EntityState.Modified)) continue;
+            foreach (var campo in CamposDe(entrada.Entity.GetType()))
+            {
+                if (campo.GetValue(entrada.Entity) is string texto && texto.Length > 0)
+                {
+                    var mayus = texto.ToUpperInvariant();
+                    if (mayus != texto) campo.SetValue(entrada.Entity, mayus);
+                }
+            }
+        }
+    }
+
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        PasarAMayusculas();
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
+    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        PasarAMayusculas();
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+
     public DbSet<Rol> Roles => Set<Rol>();
     public DbSet<Usuario> Usuarios => Set<Usuario>();
     public DbSet<Cliente> Clientes => Set<Cliente>();
@@ -110,6 +152,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.Property(x => x.Nombre).HasColumnName("nombre").HasMaxLength(100).IsRequired();
             e.Property(x => x.Apellido).HasColumnName("apellido").HasMaxLength(100);
             e.Property(x => x.RazonSocial).HasColumnName("razon_social").HasMaxLength(150);
+            e.Property(x => x.TipoDocumento).HasColumnName("tipo_documento").HasMaxLength(10)
+                .HasConversion<string>().IsRequired();
             e.Property(x => x.CiNit).HasColumnName("ci_nit").HasMaxLength(30).IsRequired();
             e.Property(x => x.Telefono).HasColumnName("telefono").HasMaxLength(20);
             e.Property(x => x.Email).HasColumnName("email").HasMaxLength(150);
@@ -128,6 +172,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.HasKey(x => x.VehiculoId);
             e.Property(x => x.VehiculoId).HasColumnName("vehiculo_id").HasMaxLength(20);
             e.Property(x => x.ClienteId).HasColumnName("cliente_id").HasMaxLength(20).IsRequired();
+            e.Property(x => x.PaisPlaca).HasColumnName("pais_placa").HasMaxLength(12)
+                .HasConversion<string>().IsRequired();
             e.Property(x => x.Placa).HasColumnName("placa").HasMaxLength(15).IsRequired();
             e.Property(x => x.Marca).HasColumnName("marca").HasMaxLength(50).IsRequired();
             e.Property(x => x.Modelo).HasColumnName("modelo").HasMaxLength(50).IsRequired();

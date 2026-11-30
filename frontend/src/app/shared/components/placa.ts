@@ -1,17 +1,28 @@
-import { Component, input } from '@angular/core';
+import { Component, computed, input } from '@angular/core';
+import { Pais, paisDePlaca } from '../formatos';
 
 /**
- * Réplica visual de una placa vehicular boliviana: fondo blanco, marco azul,
- * "BOLIVIA" junto a la bandera en una franja superior, número en azul grueso
- * debajo. Es un solo componente para que toda referencia a una placa en el
+ * Réplica visual de una placa vehicular. La boliviana: fondo blanco, marco
+ * azul, "BOLIVIA" junto a la bandera en una franja superior y número en azul
+ * grueso. La argentina, con el modelo del Mercosur: franja azul oscuro con
+ * "ARGENTINA" y la bandera, marco y número en negro. Es un solo componente para que toda referencia a una placa en el
  * sistema —listados, chips, el encabezado de una orden— se vea igual, en vez
  * de reinventar el marcado en cada módulo.
  */
 @Component({
   selector: 'app-placa',
   template: `
-    <span class="placa-bo" [class.grande]="tamano() === 'grande'">
+    <span class="placa-bo" [class.grande]="tamano() === 'grande'" [class.placa-ar]="paisReal() === 'Argentina'">
       <span class="placa-bo-franja">
+        @if (paisReal() === 'Argentina') {
+        <svg class="placa-bo-bandera" viewBox="0 0 3 2" aria-hidden="true">
+          <rect width="3" height="0.67" y="0" fill="#74acdf" />
+          <rect width="3" height="0.67" y="0.67" fill="#ffffff" />
+          <rect width="3" height="0.66" y="1.34" fill="#74acdf" />
+          <circle cx="1.5" cy="1" r="0.26" fill="#f6b40e" />
+        </svg>
+        <span class="placa-bo-pais">ARGENTINA</span>
+        } @else {
         <!-- Bandera de Bolivia: rojo arriba, amarillo al medio, verde abajo.
              Cada franja lleva su propio "y" — sin eso, las tres parten de
              y=0 y la más chica (dibujada al final) queda encima, invirtiendo
@@ -22,6 +33,7 @@ import { Component, input } from '@angular/core';
           <rect width="3" height="0.66" y="1.34" fill="#007934" />
         </svg>
         <span class="placa-bo-pais">BOLIVIA</span>
+        }
       </span>
       <span class="placa-bo-numero">{{ valor() }}</span>
     </span>
@@ -109,6 +121,25 @@ import { Component, input } from '@angular/core';
       font-size: 26px;
       letter-spacing: 0.06em;
     }
+
+    /* Placa argentina (Mercosur): franja azul oscuro con letras blancas, marco
+       y caracteres en negro. Reutiliza la estructura de la boliviana. */
+    .placa-ar {
+      border-color: #1f2328;
+    }
+
+    .placa-ar .placa-bo-franja {
+      background: #0b3f91;
+      border-bottom-color: #0b3f91;
+    }
+
+    .placa-ar .placa-bo-pais {
+      color: #ffffff;
+    }
+
+    .placa-ar .placa-bo-numero {
+      color: #1f2328;
+    }
   `,
 })
 export class Placa {
@@ -117,4 +148,12 @@ export class Placa {
 
   /** "grande" para un encabezado destacado; el resto de la app usa el chip normal. */
   readonly tamano = input<'normal' | 'grande'>('normal');
+
+  /**
+   * País de la placa, cuando la pantalla lo conoce (el vehículo lo guarda).
+   * Si no se pasa, se deduce del formato del texto.
+   */
+  readonly pais = input<Pais | null>(null);
+
+  protected readonly paisReal = computed<Pais>(() => this.pais() ?? paisDePlaca(this.valor()));
 }

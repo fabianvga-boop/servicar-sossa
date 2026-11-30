@@ -1,4 +1,4 @@
-import { EstadoCliente, EstadoUsuario, EstadoZonaVehiculo } from './enums';
+import { EstadoCliente, EstadoUsuario, EstadoZonaVehiculo, PaisPlaca, TipoDocumento } from './enums';
 
 // ------------------------------------------------------------------ Usuarios
 
@@ -47,6 +47,7 @@ export interface Cliente {
   nombre: string;
   apellido?: string | null;
   razonSocial?: string | null;
+  tipoDocumento: TipoDocumento;
   ciNit: string;
   telefono?: string | null;
   email?: string | null;
@@ -62,6 +63,7 @@ export interface ClienteRequest {
   nombre: string;
   apellido?: string | null;
   razonSocial?: string | null;
+  tipoDocumento: TipoDocumento;
   ciNit: string;
   telefono?: string | null;
   email?: string | null;
@@ -74,6 +76,7 @@ export interface Vehiculo {
   vehiculoId: string;
   clienteId: string;
   nombreCliente: string;
+  paisPlaca: PaisPlaca;
   placa: string;
   marca: string;
   modelo: string;
@@ -89,6 +92,7 @@ export interface Vehiculo {
 
 export interface VehiculoRequest {
   clienteId: string;
+  paisPlaca?: PaisPlaca;
   placa: string;
   marca: string;
   modelo: string;

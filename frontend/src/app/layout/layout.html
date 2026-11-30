@@ -148,11 +148,11 @@
   <!-- ------------------------------------------- Barra de abajo (celular) -->
   <nav class="barra-movil" aria-label="Navegación principal">
     <a class="tab" routerLink="/dashboard" [class.activo]="pestaniaActiva() === 'panel'" [attr.aria-current]="pestaniaActiva() === 'panel' ? 'page' : null">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z" /></svg>
+      <app-icono-menu nombre="panel" aria-hidden="true" />
       Panel
     </a>
     <a class="tab" routerLink="/ordenes" [class.activo]="pestaniaActiva() === 'ordenes'" [attr.aria-current]="pestaniaActiva() === 'ordenes' ? 'page' : null">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2" /><path d="M9 9h6M9 13h6M9 17h3" /></svg>
+      <app-icono-menu nombre="ordenes" aria-hidden="true" />
       Órdenes
     </a>
     <button type="button" class="tab tab-nuevo" aria-label="Nuevo: diagnóstico, venta, compra o cliente" (click)="masAbierto.set(false); nuevoAbierto.set(true)">
@@ -162,7 +162,7 @@
       Nuevo
     </button>
     <a class="tab" routerLink="/repuestos" [class.activo]="pestaniaActiva() === 'repuestos'" [attr.aria-current]="pestaniaActiva() === 'repuestos' ? 'page' : null">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9z" /><path d="m4 7.5 8 4.5 8-4.5M12 12v9" /></svg>
+      <app-icono-menu nombre="repuestos" aria-hidden="true" />
       Repuestos
     </a>
     <button type="button" class="tab" [class.activo]="pestaniaActiva() === 'mas'" [attr.aria-expanded]="masAbierto()" (click)="nuevoAbierto.set(false); masAbierto.set(!masAbierto())">
@@ -222,7 +222,7 @@
         @for (a of accionesNuevo(); track a.titulo) {
           <a class="accion-nuevo" [routerLink]="a.ruta" [queryParams]="a.parametros" (click)="nuevoAbierto.set(false)">
             <span class="accion-cuadro tono-{{ a.tono }}" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path [attr.d]="a.icono" /></svg>
+              <app-icono-menu [nombre]="a.icono" />
             </span>
             <span class="accion-textos">
               <strong>{{ a.titulo }}</strong>

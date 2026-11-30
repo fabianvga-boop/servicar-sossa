@@ -241,7 +241,7 @@ export class Layout {
       {
         titulo: 'Diagnóstico',
         detalle: 'Recibir un vehículo y anotar la falla',
-        icono: 'M14 7a4 4 0 1 1-5.6 3.7L4 15v5h5l4.3-4.4A4 4 0 0 1 14 7z',
+        icono: 'diagnosticos' as NombreIconoMenu,
         tono: 'rojo',
         ruta: '/diagnosticos',
         parametros: { nuevo: 'true' } as Record<string, string>,
@@ -252,7 +252,7 @@ export class Layout {
         {
           titulo: 'Venta de mostrador',
           detalle: 'Vender repuestos sin orden de trabajo',
-          icono: 'M4 6h16l-2 9H6zM9 20h.01M17 20h.01',
+          icono: 'ventas' as NombreIconoMenu,
           tono: 'azul',
           ruta: '/ventas',
           parametros: {},
@@ -260,7 +260,7 @@ export class Layout {
         {
           titulo: 'Compra',
           detalle: 'Ingresar repuestos al inventario',
-          icono: 'M12 3 4 7.5v9L12 21l8-4.5v-9zM12 12v9',
+          icono: 'compras' as NombreIconoMenu,
           tono: 'verde',
           ruta: '/compras',
           parametros: { nueva: 'true' },
@@ -268,7 +268,7 @@ export class Layout {
         {
           titulo: 'Cliente',
           detalle: 'Registrar un cliente con su vehículo',
-          icono: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0',
+          icono: 'clientes' as NombreIconoMenu,
           tono: 'gris',
           ruta: '/clientes',
           parametros: { nuevo: 'true' },

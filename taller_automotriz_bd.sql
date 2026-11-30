@@ -70,6 +70,10 @@ CREATE TABLE clientes (
     nombre          VARCHAR(100) NOT NULL,
     apellido        VARCHAR(100),
     razon_social    VARCHAR(150),                 -- para clientes tipo empresa
+    -- CI o NIT de Bolivia y DNI de Argentina: define el formato que exige el
+    -- sistema (CI de 5 a 10 digitos con complemento opcional; NIT de 7 a 15; DNI de 7 u 8).
+    tipo_documento  VARCHAR(10)  NOT NULL DEFAULT 'CI'
+                        CHECK (tipo_documento IN ('CI','NIT','DNI')),
     ci_nit          VARCHAR(30)  NOT NULL UNIQUE,
     telefono        VARCHAR(20),
     email           VARCHAR(150),
@@ -83,6 +87,10 @@ CREATE TABLE vehiculos (
     vehiculo_id     VARCHAR(20)  PRIMARY KEY
                         CHECK (vehiculo_id ~ '^VEH-[0-9]{3,}$'),    -- VEH-001
     cliente_id      VARCHAR(20)  NOT NULL REFERENCES clientes(cliente_id) ON DELETE CASCADE,
+    -- Bolivia: 4 numeros y 3 letras (1234ABC) o las antiguas de 3 numeros.
+    -- Argentina: AB123CD, ABC123 y los formatos de moto A123BCD y 123BCD.
+    pais_placa      VARCHAR(12)  NOT NULL DEFAULT 'Bolivia'
+                        CHECK (pais_placa IN ('Bolivia','Argentina')),
     placa           VARCHAR(15)  NOT NULL UNIQUE,
     marca           VARCHAR(50)  NOT NULL,
     modelo          VARCHAR(50)  NOT NULL,
@@ -525,22 +533,23 @@ INSERT INTO roles (rol_id, nombre_rol, descripcion) VALUES
 -- CATEGORIAS DE REPUESTO TIPICAS DE UN TALLER (editables desde el sistema)
 -- ============================================================================
 
+-- Los nombres van en MAYÚSCULAS, como todos los datos del sistema.
 INSERT INTO categorias_repuesto (categoria_id, nombre) VALUES
-    ('CAT-001', 'Aceite de motor'),
-    ('CAT-002', 'Filtro de aceite'),
-    ('CAT-003', 'Filtro de aire'),
-    ('CAT-004', 'Filtro de combustible'),
-    ('CAT-005', 'Pastillas de freno'),
-    ('CAT-006', 'Discos de freno'),
-    ('CAT-007', 'Líquido de frenos'),
-    ('CAT-008', 'Batería'),
-    ('CAT-009', 'Bujías'),
-    ('CAT-010', 'Refrigerante'),
-    ('CAT-011', 'Amortiguadores'),
-    ('CAT-012', 'Correas'),
-    ('CAT-013', 'Embrague'),
-    ('CAT-014', 'Aceite de transmisión'),
-    ('CAT-015', 'Llantas'),
-    ('CAT-016', 'Iluminación'),
-    ('CAT-017', 'Fusibles y eléctricos'),
-    ('CAT-018', 'Limpiaparabrisas');
+    ('CAT-001', 'ACEITE DE MOTOR'),
+    ('CAT-002', 'FILTRO DE ACEITE'),
+    ('CAT-003', 'FILTRO DE AIRE'),
+    ('CAT-004', 'FILTRO DE COMBUSTIBLE'),
+    ('CAT-005', 'PASTILLAS DE FRENO'),
+    ('CAT-006', 'DISCOS DE FRENO'),
+    ('CAT-007', 'LÍQUIDO DE FRENOS'),
+    ('CAT-008', 'BATERÍA'),
+    ('CAT-009', 'BUJÍAS'),
+    ('CAT-010', 'REFRIGERANTE'),
+    ('CAT-011', 'AMORTIGUADORES'),
+    ('CAT-012', 'CORREAS'),
+    ('CAT-013', 'EMBRAGUE'),
+    ('CAT-014', 'ACEITE DE TRANSMISIÓN'),
+    ('CAT-015', 'LLANTAS'),
+    ('CAT-016', 'ILUMINACIÓN'),
+    ('CAT-017', 'FUSIBLES Y ELÉCTRICOS'),
+    ('CAT-018', 'LIMPIAPARABRISAS');

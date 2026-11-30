@@ -1,3 +1,4 @@
+using ServicarSossa.Domain.Atributos;
 namespace ServicarSossa.Domain.Entities;
 
 /// <summary>
@@ -10,7 +11,9 @@ public class RepuestoCompatibilidad
 {
     public string CompatibilidadId { get; set; } = string.Empty;   // RCP-001
     public string RepuestoId { get; set; } = string.Empty;
+    [EnMayusculas]
     public string Marca { get; set; } = string.Empty;
+    [EnMayusculas]
     public string? Modelo { get; set; }
     public short? AnioDesde { get; set; }
     public short? AnioHasta { get; set; }

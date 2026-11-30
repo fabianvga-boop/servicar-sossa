@@ -1,3 +1,4 @@
+import { SoloEnteros } from '../../shared/solo-enteros';
 import { Placa } from '../../shared/components/placa';
 import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
@@ -74,6 +75,7 @@ const SIN_OPCIONES: OpcionSelector[] = [];
 @Component({
   selector: 'app-repuestos',
   imports: [
+    SoloEnteros,
     Placa,
     ReactiveFormsModule,
     FormsModule,
@@ -189,9 +191,7 @@ export class Repuestos {
   protected readonly archivoFoto = signal<File | null>(null);
   protected readonly previsualizacionFoto = signal<string | null>(null);
 
-  // --- Precio de venta por margen: calcular en vez de teclear ---------------
-  /** Márgenes de un clic sobre el precio de compra. */
-  protected readonly MARGENES = [20, 30, 40, 50];
+  // --- Margen entre los precios ----------------------------------------------
   /** Espejos reactivos de los precios para la lectura del margen. */
   protected readonly precioCompraActual = signal(0);
   protected readonly precioVentaActual = signal(0);
@@ -858,19 +858,6 @@ export class Repuestos {
 
   protected onPrecioVentaInput(valor: string): void {
     this.precioVentaActual.set(+valor || 0);
-  }
-
-  /** Calcula el precio de venta aplicando un margen sobre el de compra. */
-  protected aplicarMargen(porcentaje: number): void {
-    const compra = this.precioCompraActual();
-    if (compra <= 0) {
-      this.notificacion.advertencia('Ingrese primero el precio de compra.');
-      return;
-    }
-    const venta = Math.round(compra * (1 + porcentaje / 100) * 100) / 100;
-    this.formulario.controls.precioVenta.setValue(venta);
-    this.formulario.controls.precioVenta.markAsDirty();
-    this.precioVentaActual.set(venta);
   }
 
   protected cerrarFormulario(): void {

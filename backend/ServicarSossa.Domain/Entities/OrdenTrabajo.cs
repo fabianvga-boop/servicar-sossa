@@ -1,3 +1,4 @@
+using ServicarSossa.Domain.Atributos;
 using ServicarSossa.Domain.Enums;
 
 namespace ServicarSossa.Domain.Entities;
@@ -22,6 +23,7 @@ public class OrdenTrabajo
     public DateOnly? FechaEstimada { get; set; }
     public DateTime? FechaCierre { get; set; }
     public EstadoOrden Estado { get; set; } = EstadoOrden.Abierta;
+    [EnMayusculas]
     public string? Observaciones { get; set; }
 
     // Navegación

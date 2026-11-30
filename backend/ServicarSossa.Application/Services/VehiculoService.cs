@@ -55,7 +55,7 @@ public class VehiculoService(
         if (!await clientes.ExistsAsync(c => c.ClienteId == dto.ClienteId, ct))
             return Result<VehiculoResponseDto>.Fail($"El cliente {dto.ClienteId} no existe.");
 
-        var placa = dto.Placa.Trim().ToUpperInvariant();
+        var placa = Formatos.NormalizarPlaca(dto.Placa);
 
         if (await vehiculos.ExistsAsync(v => v.Placa == placa, ct))
             return Result<VehiculoResponseDto>.Conflicto(
@@ -68,6 +68,7 @@ public class VehiculoService(
         {
             VehiculoId = await generadorId.SiguienteAsync<Vehiculo>("VEH", ct),
             ClienteId = dto.ClienteId,
+            PaisPlaca = dto.PaisPlaca,
             Placa = placa,
             Marca = dto.Marca.Trim(),
             Modelo = dto.Modelo.Trim(),
@@ -100,7 +101,7 @@ public class VehiculoService(
         if (vehiculo is null)
             return Result<VehiculoResponseDto>.NoEncontrado($"No existe el vehículo {id}.");
 
-        var placa = dto.Placa.Trim().ToUpperInvariant();
+        var placa = Formatos.NormalizarPlaca(dto.Placa);
 
         if (await vehiculos.ExistsAsync(v => v.Placa == placa && v.VehiculoId != id, ct))
             return Result<VehiculoResponseDto>.Conflicto(
@@ -109,6 +110,7 @@ public class VehiculoService(
         var repetido = await ValidarMotorYChasisAsync(dto.NumMotor, dto.NumChasis, id, ct);
         if (repetido is not null) return repetido;
 
+        vehiculo.PaisPlaca = dto.PaisPlaca;
         vehiculo.Placa = placa;
         vehiculo.Marca = dto.Marca.Trim();
         vehiculo.Modelo = dto.Modelo.Trim();
@@ -381,6 +383,7 @@ public class VehiculoService(
         NombreCliente = v.Cliente is null
             ? string.Empty
             : $"{v.Cliente.Nombre} {v.Cliente.Apellido}".Trim(),
+        PaisPlaca = v.PaisPlaca,
         Placa = v.Placa,
         Marca = v.Marca,
         Modelo = v.Modelo,

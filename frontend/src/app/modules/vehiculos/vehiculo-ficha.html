@@ -12,7 +12,7 @@
 
   <!-- ------------------------------------------------------------- Cabecera -->
   <section class="ficha-cabecera">
-    <app-placa [valor]="v.placa" tamano="grande" />
+    <app-placa [valor]="v.placa" tamano="grande" [pais]="v.paisPlaca === 1 ? 'Argentina' : 'Bolivia'" />
     <div class="ficha-titulo">
       <h1>{{ v.marca }} {{ v.modelo }} {{ v.anio ?? '' }}</h1>
       <span class="ficha-subtitulo">
@@ -32,6 +32,10 @@
     </div>
     <div class="ficha-acciones">
       @if (auth.esAdministrador()) {
+        <!-- Sin fotos todavía: subirla desde aquí, sin buscar la pestaña -->
+        @if (fotos().length === 0) {
+          <app-elegir-foto etiqueta="Agregar foto" [ocupado]="subiendoFoto()" [mostrarAyuda]="false" (archivo)="pestania.set('fotos'); onArchivoSeleccionado($event)" />
+        }
         <a class="btn btn-secundario" [routerLink]="['/vehiculos']" [queryParams]="{ editar: v.vehiculoId }">Editar</a>
       }
       <a class="btn btn-primario btn-nuevo" [routerLink]="['/diagnosticos']" [queryParams]="{ nuevo: true, vehiculoId: v.vehiculoId }">

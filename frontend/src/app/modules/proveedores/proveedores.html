@@ -213,8 +213,30 @@
         </div>
 
         <div class="campo">
-          <label for="telefono">Teléfono</label>
-          <input id="telefono" formControlName="telefono" inputmode="tel" />
+          <div class="campo-cabecera">
+            <label for="telefono">Teléfono</label>
+            <span class="prefijo-pais" role="radiogroup" aria-label="País del teléfono">
+              @for (p of PREFIJOS; track p.codigo) {
+                <label class="prefijo-opcion" [class.elegida]="prefijoTel() === p.codigo">
+                  <input
+                    type="radio"
+                    formControlName="prefijo"
+                    [value]="p.codigo"
+                    [attr.aria-label]="p.pais + ' ' + p.codigo"
+                    (change)="cambioPrefijo()"
+                  />
+                  <app-bandera [pais]="p.pais" />
+                  <span>{{ p.codigo }}</span>
+                </label>
+              }
+            </span>
+          </div>
+          <input id="telefono" formControlName="telefono" inputmode="tel" [class.invalido]="invalido('telefono')" />
+          @if (error('telefono'); as mensaje) {
+            <span class="campo-error">{{ mensaje }}</span>
+          } @else {
+            <span class="campo-ayuda">{{ ayudaTelefono() }}</span>
+          }
         </div>
       </div>
 

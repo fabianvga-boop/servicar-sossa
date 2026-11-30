@@ -46,6 +46,8 @@
 .subtotal-editar strong { font-size: 18px; color: var(--ink); }
 .pie-editar { display: flex; gap: 8px; width: 100%; }
 .pie-editar .crece { flex: 1; justify-content: center; }
+.pie-editar > .btn-enlace { padding: 0 6px; margin-right: auto; }
+.enlace-cambiar-repuesto { align-self: flex-start; }
 
 @media (max-width: 720px) {
   .btn-empezar { grid-column: 1 / -1; width: 100%; justify-content: center; }
@@ -70,12 +72,14 @@
 .trabajo-desc { margin: 6px 0 0; max-width: 62ch; font-size: 13.5px; line-height: 1.5; color: var(--gris-500); }
 
 .trabajo-piezas { display: flex; flex-direction: column; gap: 7px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--gris-100); }
-.trabajo-pieza { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 9px; min-width: 0; }
+.trabajo-pieza { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.trabajo-pieza-textos { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 9px; }
 .trabajo-pieza b { font-size: 14px; font-weight: 500; min-width: 0; }
 .trabajo-pieza-ico { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: var(--radio-xs); background: var(--gris-100); color: var(--gris-500); }
 .trabajo-pieza-ico svg { width: 15px; height: 15px; }
+.trabajo-pieza-foto { flex: none; width: 36px; height: 36px; border-radius: var(--radio-xs); object-fit: cover; background: var(--gris-100); border: 1px solid var(--gris-100); }
 .trabajo-pieza-origen { font-size: 12px; color: var(--gris-500); }
-.etiqueta-cantidad { flex: none; padding: 1px 7px; border-radius: 6px; background: var(--gris-100); color: var(--ink-soft); font-family: var(--fuente-mono, 'Geist Mono', monospace); font-size: 12px; font-weight: 500; }
+.etiqueta-cantidad { flex: none; color: var(--gris-500); font-size: 13px; font-weight: 400; }
 
 .trabajo-pie { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; }
 .persona-chip { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
@@ -133,3 +137,13 @@
 .zona-orden-textos { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .zona-orden-textos b { font-weight: 600; color: var(--ink); }
 .zona-orden-detalle { font-size: 13.5px; color: var(--ink); }
+
+/* El trabajo que se modifica en un panel: borde de la marca con un halo suave */
+.trabajo.en-edicion { border: 2px solid var(--brand); box-shadow: 0 0 0 4px var(--brand-soft); }
+
+/* Repuesto del trabajo: se toca la fila para corregir la cantidad */
+.trabajo-pieza.editable { margin: 0 -8px; padding: 4px 8px; border-radius: var(--radio-xs); cursor: pointer; }
+.trabajo-pieza.editable:hover, .trabajo-pieza.editable:focus-visible, .trabajo-pieza.en-edicion { background: var(--brand-soft); outline: none; }
+.trabajo-pieza-lapiz { flex: none; width: 14px; height: 14px; margin-left: auto; color: var(--gris-400); opacity: 0; }
+.trabajo-pieza.editable:hover .trabajo-pieza-lapiz, .trabajo-pieza.editable:focus-visible .trabajo-pieza-lapiz, .trabajo-pieza.en-edicion .trabajo-pieza-lapiz { opacity: 1; }
+@media (hover: none) { .trabajo-pieza-lapiz { opacity: 1; } }

@@ -20,7 +20,8 @@ export const MARCAS_COMUNES = [
 ];
 
 /** Colores de un clic: cubren la mayoría de los autos sin teclear nada. */
-export const COLORES_RAPIDOS = ['Blanco', 'Negro', 'Gris', 'Plata', 'Rojo', 'Azul'];
+// En MAYÚSCULAS, como se guarda el color: así el botón queda marcado al editar.
+export const COLORES_RAPIDOS = ['BLANCO', 'NEGRO', 'GRIS', 'PLATA', 'ROJO', 'AZUL'];
 
 /** Lista completa para el autocompletado del color (además de los rápidos). */
 export const COLORES_COMUNES = [

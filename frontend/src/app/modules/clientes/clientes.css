@@ -89,3 +89,20 @@
   .vehiculo-cli { grid-template-columns: minmax(0, 1fr) auto; }
   .vehiculo-cli-imagen { display: none; }
 }
+
+/* Tipo de documento (CI o NIT) pegado al número, para no gastar una columna
+   entera de la rejilla en un selector de dos opciones. */
+.campo-doble {
+  display: flex;
+  gap: 8px;
+}
+
+.campo-doble select {
+  flex: 0 0 auto;
+  width: auto;
+}
+
+.campo-doble input {
+  flex: 1 1 auto;
+  min-width: 0;
+}

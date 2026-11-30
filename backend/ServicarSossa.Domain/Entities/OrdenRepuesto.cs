@@ -1,3 +1,4 @@
+using ServicarSossa.Domain.Atributos;
 using ServicarSossa.Domain.Enums;
 
 namespace ServicarSossa.Domain.Entities;
@@ -24,6 +25,7 @@ public class OrdenRepuesto
     public string? OrdenServicioId { get; set; }
 
     /// <summary>Nombre libre del repuesto cuando no sale del inventario (cliente trae / compra externa).</summary>
+    [EnMayusculas]
     public string? Descripcion { get; set; }
 
     public int Cantidad { get; set; }

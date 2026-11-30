@@ -462,14 +462,9 @@
             {{ editando() ? 'Stock actual' : 'Stock inicial' }}
             @if (!editando()) { <span class="obligatorio">*</span> }
           </label>
-          <input id="stockActual" type="number" min="0" formControlName="stockActual" />
+          <input id="stockActual" type="number" min="0" formControlName="stockActual" appSoloEnteros />
           @if (editando()) {
             <span class="texto-tenue texto-sm">Use "Ajustar stock" para modificarlo.</span>
-          } @else {
-            <span class="campo-ayuda">
-              Solo lo que <strong>ya tenía en el taller</strong>. Si lo acaba de comprar, deje 0 y
-              regístrelo en Compras: así queda de dónde vino y cuánto costó.
-            </span>
           }
         </div>
 
@@ -480,6 +475,7 @@
             type="number"
             min="0"
             formControlName="stockMinimo"
+            appSoloEnteros
             [class.invalido]="invalido('stockMinimo')"
           />
           @if (error('stockMinimo'); as mensaje) {
@@ -504,10 +500,6 @@
           />
           @if (error('precioCompra'); as mensaje) {
             <span class="campo-error">{{ mensaje }}</span>
-          } @else {
-            <span class="texto-tenue texto-sm">
-              Lo que se paga por él. Una compra lo actualiza solo.
-            </span>
           }
         </div>
 
@@ -522,23 +514,11 @@
             [class.invalido]="invalido('precioVenta')"
             (input)="onPrecioVentaInput($any($event.target).value)"
           />
-          <!-- Calcular el precio de venta con un clic, sin sacar la cuenta. -->
-          <div class="chips-sugeridos">
-            @for (m of MARGENES; track m) {
-              <button type="button" class="chip-sugerido" (click)="aplicarMargen(m)">
-                +{{ m }}%
-              </button>
-            }
-          </div>
           @if (error('precioVenta'); as mensaje) {
             <span class="campo-error">{{ mensaje }}</span>
           } @else if (margenActual() !== null) {
             <span class="texto-tenue texto-sm">
               Margen sobre la compra: <strong>{{ margenActual() }}%</strong>.
-            </span>
-          } @else {
-            <span class="texto-tenue texto-sm">
-              Aplique un margen sobre la compra o escríbalo a mano.
             </span>
           }
         </div>

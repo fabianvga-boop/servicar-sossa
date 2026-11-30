@@ -1,3 +1,4 @@
+using ServicarSossa.Domain.Atributos;
 namespace ServicarSossa.Domain.Entities;
 
 /// <summary>
@@ -10,6 +11,7 @@ namespace ServicarSossa.Domain.Entities;
 public class CategoriaRepuesto
 {
     public string CategoriaId { get; set; } = string.Empty;   // CAT-001
+    [EnMayusculas]
     public string Nombre { get; set; } = string.Empty;        // UNIQUE
     public DateTime FechaRegistro { get; set; } = DateTime.UtcNow;
 

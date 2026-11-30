@@ -200,7 +200,7 @@
     >
       <div class="ficha-cli">
         <dl class="ficha-cli-datos">
-          <div><dt>CI / NIT</dt><dd class="monto-mono">{{ f.cliente.ciNit }}</dd></div>
+          <div><dt>{{ etiquetaDoc(f.cliente) }}</dt><dd class="monto-mono">{{ f.cliente.ciNit }}</dd></div>
           <div><dt>Teléfono</dt><dd class="monto-mono">{{ f.cliente.telefono || '—' }}</dd></div>
           @if (f.cliente.razonSocial) {
             <div><dt>Contacto</dt><dd>{{ f.cliente.nombre }} {{ f.cliente.apellido }}</dd></div>
@@ -274,7 +274,7 @@
                   </div>
                   <div class="vehiculo-cli-cuerpo">
                     <div class="vehiculo-cli-titulo">
-                      <app-placa [valor]="v.placa" />
+                      <app-placa [valor]="v.placa" [pais]="nombrePais(v.paisPlaca)" />
                       <strong>{{ v.marca }} {{ v.modelo }}{{ v.anio ? ' ' + v.anio : '' }}</strong>
                     </div>
                     <span class="insignia estado-vehiculo {{ estiloVehiculo(estado.tono) }}">{{ estado.texto }}</span>
@@ -361,18 +361,57 @@
 
       <div class="rejilla">
         <div class="campo">
-          <label for="ciNit">CI / NIT <span class="obligatorio">*</span></label>
-          <input id="ciNit" formControlName="ciNit" [class.invalido]="invalido('ciNit')" />
+          <div class="campo-cabecera">
+            <label for="ciNit">Documento <span class="obligatorio">*</span></label>
+            <span class="prefijo-pais" role="radiogroup" aria-label="Tipo de documento">
+              @for (d of DOCUMENTOS; track d.tipo) {
+                <label class="prefijo-opcion" [class.elegida]="tipoDocSel() === d.tipo">
+                  <input
+                    type="radio"
+                    formControlName="tipoDocumento"
+                    [value]="d.tipo"
+                    [attr.aria-label]="d.etiqueta + ' de ' + d.pais"
+                    (change)="cambioTipoDocumento()"
+                  />
+                  <app-bandera [pais]="d.pais" />
+                  <span>{{ d.etiqueta }}</span>
+                </label>
+              }
+            </span>
+          </div>
+          <input id="ciNit" formControlName="ciNit" inputmode="numeric" [class.invalido]="invalido('ciNit')" />
           @if (error('ciNit'); as mensaje) {
             <span class="campo-error">{{ mensaje }}</span>
           } @else {
-            <span class="campo-ayuda">No puede repetirse entre clientes.</span>
+            <span class="campo-ayuda">{{ ayudaDocumento() }}</span>
           }
         </div>
 
         <div class="campo">
-          <label for="telefono">Teléfono</label>
-          <input id="telefono" formControlName="telefono" inputmode="tel" />
+          <div class="campo-cabecera">
+            <label for="telefono">Teléfono</label>
+            <span class="prefijo-pais" role="radiogroup" aria-label="País del teléfono">
+              @for (p of PREFIJOS; track p.codigo) {
+                <label class="prefijo-opcion" [class.elegida]="prefijoTel() === p.codigo">
+                  <input
+                    type="radio"
+                    formControlName="prefijo"
+                    [value]="p.codigo"
+                    [attr.aria-label]="p.pais + ' ' + p.codigo"
+                    (change)="cambioPrefijo()"
+                  />
+                  <app-bandera [pais]="p.pais" />
+                  <span>{{ p.codigo }}</span>
+                </label>
+              }
+            </span>
+          </div>
+          <input id="telefono" formControlName="telefono" inputmode="tel" [class.invalido]="invalido('telefono')" />
+          @if (error('telefono'); as mensaje) {
+            <span class="campo-error">{{ mensaje }}</span>
+          } @else {
+            <span class="campo-ayuda">{{ ayudaTelefono() }}</span>
+          }
         </div>
       </div>
 
@@ -409,22 +448,45 @@
             <p class="subseccion-titulo">Datos del vehículo</p>
             <div class="rejilla">
               <div class="campo">
-                <label for="placaVehiculo">Placa <span class="obligatorio">*</span></label>
+                <div class="campo-cabecera">
+                  <label for="placaVehiculo">Placa <span class="obligatorio">*</span></label>
+                  <span class="prefijo-pais" role="radiogroup" aria-label="País de la placa">
+                    @for (p of PAISES_PLACA; track p.valor) {
+                      <label class="prefijo-opcion" [class.elegida]="paisPlacaSel() === p.valor">
+                        <input
+                          type="radio"
+                          formControlName="paisPlaca"
+                          [value]="p.valor"
+                          [attr.aria-label]="'Placa de ' + p.pais"
+                          (change)="cambioPaisPlaca()"
+                        />
+                        <app-bandera [pais]="p.pais" />
+                        <span>{{ p.corto }}</span>
+                      </label>
+                    }
+                  </span>
+                </div>
                 <input
                   id="placaVehiculo"
                   formControlName="placa"
                   autocomplete="off"
                   autocapitalize="characters"
                   class="campo-mayusculas"
+                  [class.invalido]="errorPlaca()"
                   (input)="onPlacaInput($any($event.target).value)"
                 />
                 @if (placaActual().trim()) {
-                  <span class="vista-previa-placa"><app-placa [valor]="placaActual()" /></span>
+                  <span class="vista-previa-placa"><app-placa [valor]="placaActual()" [pais]="nombrePais(paisPlacaSel())" /></span>
+                }
+                @if (errorPlaca(); as mensaje) {
+                  <span class="campo-error">{{ mensaje }}</span>
+                } @else {
+                  <span class="campo-ayuda">{{ ayudaPlaca() }}</span>
                 }
               </div>
               <div class="campo">
                 <label for="anioVehiculo">Año</label>
-                <input id="anioVehiculo" type="number" min="1900" max="2100" formControlName="anio" />
+                <input id="anioVehiculo" type="number" min="1900" max="2100" formControlName="anio" appSoloEnteros />
               </div>
             </div>
 
@@ -481,7 +543,7 @@
               </div>
               <div class="campo">
                 <label for="kilometrajeVehiculo">Kilometraje</label>
-                <input id="kilometrajeVehiculo" type="number" min="0" formControlName="kilometraje" placeholder="No se sabe" />
+                <input id="kilometrajeVehiculo" type="number" min="0" formControlName="kilometraje" appSoloEnteros placeholder="No se sabe" />
               </div>
             </div>
           </div>

@@ -1,3 +1,4 @@
+import { SoloEnteros } from '../../shared/solo-enteros';
 import {
   afterNextRender,
   Component,
@@ -18,7 +19,9 @@ import {
   EstadoOrden,
   EstadoProforma,
   EstadoServicioOrden,
+  PaisPlaca,
   RespuestaCliente,
+  TipoDocumento,
 } from '../../core/models/enums';
 import { Proforma } from '../../core/models/finanzas.model';
 import { Cliente, TipoCarroceria, Vehiculo, VehiculoFoto } from '../../core/models/personas.model';
@@ -31,6 +34,7 @@ import { OrdenesService } from '../../core/services/ordenes.service';
 import { PreferenciasService } from '../../core/services/preferencias.service';
 import { DiagnosticosService } from '../../core/services/taller.service';
 import { VehiculosService } from '../../core/services/vehiculos.service';
+import { Bandera } from '../../shared/components/bandera';
 import { Cajon } from '../../shared/components/cajon';
 import { Confirmacion } from '../../shared/components/confirmacion';
 import { EstadoTabla } from '../../shared/components/estado-tabla';
@@ -42,6 +46,27 @@ import { Atajo } from '../../shared/directives/atajo';
 import { EnfocarError } from '../../shared/directives/enfocar-error';
 import { PaginacionLocal, TODOS_LOS_REGISTROS } from '../../shared/paginacion-local';
 import { BolivianosPipe } from '../../shared/pipes/bolivianos.pipe';
+import {
+  AYUDA_TELEFONO,
+  AYUDA_DOCUMENTO,
+  AYUDA_PLACA,
+  DOCUMENTOS,
+  MENSAJE_PLACA,
+  PAISES_PLACA,
+  mensajeDocumento,
+  nombrePais,
+  validadorPlaca,
+  MENSAJE_TELEFONO,
+  PREFIJOS,
+  Prefijo,
+  componerTelefono,
+  enlaceLlamada,
+  enlaceWhatsapp,
+  etiquetaDocumento,
+  separarTelefono,
+  validadorDocumento,
+  validadorTelefono,
+} from '../../shared/formatos';
 import { unicosOrdenados } from '../../shared/sugerencias-texto';
 import {
   COLORES_RAPIDOS,
@@ -110,8 +135,10 @@ interface Evento {
 @Component({
   selector: 'app-clientes',
   imports: [
+    SoloEnteros,
     ReactiveFormsModule,
     RouterLink,
+    Bandera,
     Cajon,
     Confirmacion,
     EstadoTabla,
@@ -205,15 +232,18 @@ export class Clientes {
     nombre: ['', [Validators.required, Validators.maxLength(100)]],
     apellido: ['', Validators.maxLength(100)],
     razonSocial: ['', Validators.maxLength(150)],
-    ciNit: ['', [Validators.required, Validators.maxLength(30)]],
-    telefono: ['', Validators.maxLength(20)],
+    tipoDocumento: [TipoDocumento.CI],
+    ciNit: ['', [Validators.required, Validators.maxLength(30), validadorDocumento]],
+    prefijo: ['+591' as Prefijo],
+    telefono: ['', [Validators.maxLength(20), validadorTelefono]],
     email: ['', [Validators.email, Validators.maxLength(150)]],
     direccion: ['', Validators.maxLength(200)],
   });
 
   /** Espeja los campos del alta de vehículo, menos el propietario (se deduce). */
   protected readonly formularioVehiculo = this.fb.nonNullable.group({
-    placa: ['', Validators.maxLength(15)],
+    paisPlaca: [PaisPlaca.Bolivia],
+    placa: ['', [Validators.maxLength(15), validadorPlaca]],
     marca: ['', Validators.maxLength(50)],
     modelo: ['', Validators.maxLength(50)],
     anio: [null as number | null, [Validators.min(1900), Validators.max(2100)]],
@@ -603,15 +633,9 @@ export class Clientes {
    * libre: acá solo se limpia para armar la URL; si no trae código de país se
    * asume Bolivia (+591). El dato guardado no se toca.
    */
-  protected enlaceWhatsapp(telefono: string): string {
-    const digitos = telefono.replace(/\D/g, '');
-    const conCodigo = digitos.startsWith('591') ? digitos : `591${digitos}`;
-    return `https://wa.me/${conCodigo}`;
-  }
+  protected enlaceWhatsapp = enlaceWhatsapp;
 
-  protected enlaceLlamada(telefono: string): string {
-    return `tel:${telefono.replace(/[^\d+]/g, '')}`;
-  }
+  protected enlaceLlamada = enlaceLlamada;
 
   protected silueta(tipo: TipoCarroceria): string {
     if (tipo === 'Suv') return SILUETAS.suv;
@@ -697,6 +721,8 @@ export class Clientes {
 
     if (campo.hasError('required')) return 'Este campo es obligatorio.';
     if (campo.hasError('email')) return 'El correo no tiene un formato válido.';
+    if (campo.hasError('documento')) return mensajeDocumento(campo.getError('documento'));
+    if (campo.hasError('telefono')) return MENSAJE_TELEFONO[campo.getError('telefono') as Prefijo];
     if (campo.hasError('maxlength')) {
       const { requiredLength } = campo.getError('maxlength');
       return `Máximo ${requiredLength} caracteres.`;
@@ -707,10 +733,13 @@ export class Clientes {
 
   /** Deja el formulario listo para un alta nueva. */
   private reiniciarFormulario(): void {
-    this.formulario.reset();
+    this.formulario.reset({ prefijo: '+591' });
+    this.tipoDocSel.set(TipoDocumento.CI);
+    this.prefijoTel.set('+591');
     this.registrarVehiculo.set(false);
     // El año casi siempre es el actual: se ofrece hecho y solo se corrige si no.
-    this.formularioVehiculo.reset({ kilometraje: null, anio: new Date().getFullYear() });
+    this.formularioVehiculo.reset({ kilometraje: null, anio: null });
+    this.paisPlacaSel.set(PaisPlaca.Bolivia);
     this.placaActual.set('');
     this.marcaActual.set('');
   }
@@ -748,8 +777,9 @@ export class Clientes {
       nombre: cliente.nombre,
       apellido: cliente.apellido ?? '',
       razonSocial: cliente.razonSocial ?? '',
+      tipoDocumento: this.cargarTipoDocumento(cliente.tipoDocumento),
       ciNit: cliente.ciNit,
-      telefono: cliente.telefono ?? '',
+      ...this.cargarTelefono(cliente.telefono),
       email: cliente.email ?? '',
       direccion: cliente.direccion ?? '',
     });
@@ -768,6 +798,85 @@ export class Clientes {
   /** Marca que, al guardar, el formulario siga abierto para cargar otro cliente. */
   protected marcarCrearOtro(): void {
     this.crearOtro = true;
+  }
+
+  protected readonly DOCUMENTOS = DOCUMENTOS;
+  protected readonly PAISES_PLACA = PAISES_PLACA;
+  protected readonly nombrePais = nombrePais;
+
+  /** Documento elegido, para marcar su botón y el texto de ayuda. */
+  protected readonly tipoDocSel = signal<TipoDocumento>(TipoDocumento.CI);
+
+  /** País de la placa del vehículo que se carga junto con el cliente. */
+  protected readonly paisPlacaSel = signal<PaisPlaca>(PaisPlaca.Bolivia);
+
+  protected readonly PREFIJOS = PREFIJOS;
+
+  /** Prefijo elegido, para el texto de ayuda del teléfono. */
+  protected readonly prefijoTel = signal<Prefijo>('+591');
+
+  /** El número de Argentina no tiene los dígitos del de Bolivia: se revisa de nuevo. */
+  protected cambioPrefijo(): void {
+    this.prefijoTel.set(this.formulario.controls.prefijo.value);
+    this.formulario.controls.telefono.updateValueAndValidity();
+  }
+
+  /** Separa el teléfono guardado y deja el aviso acorde al país. */
+  private cargarTelefono(telefono: string | null | undefined) {
+    const partes = separarTelefono(telefono);
+    this.prefijoTel.set(partes.prefijo);
+    return partes;
+  }
+
+  protected ayudaTelefono(): string {
+    return AYUDA_TELEFONO[this.prefijoTel()];
+  }
+
+  /** Cada documento tiene su formato: al cambiar el tipo se revisa de nuevo. */
+  protected cambioTipoDocumento(): void {
+    const tipo = this.formulario.controls.tipoDocumento.value;
+    this.tipoDocSel.set(tipo);
+    this.formulario.controls.ciNit.updateValueAndValidity();
+
+    // El teléfono sigue al país del documento: CI o NIT, +591; DNI, +54.
+    const pais = DOCUMENTOS.find((d) => d.tipo === tipo)?.pais;
+    const prefijo = PREFIJOS.find((p) => p.pais === pais)?.codigo;
+    if (prefijo) {
+      this.formulario.controls.prefijo.setValue(prefijo);
+      this.cambioPrefijo();
+    }
+  }
+
+  private cargarTipoDocumento(tipo: TipoDocumento | undefined): TipoDocumento {
+    const t = tipo ?? TipoDocumento.CI;
+    this.tipoDocSel.set(t);
+    return t;
+  }
+
+  protected ayudaDocumento(): string {
+    return AYUDA_DOCUMENTO[this.tipoDocSel()];
+  }
+
+  /** La placa argentina no tiene el formato de la boliviana: se revisa de nuevo. */
+  protected cambioPaisPlaca(): void {
+    this.paisPlacaSel.set(this.formularioVehiculo.controls.paisPlaca.value);
+    this.formularioVehiculo.controls.placa.updateValueAndValidity();
+  }
+
+  protected ayudaPlaca(): string {
+    return AYUDA_PLACA[this.paisPlacaSel()];
+  }
+
+  /** Error de formato de la placa del vehículo que se carga con el cliente. */
+  protected errorPlaca(): string {
+    const c = this.formularioVehiculo.controls.placa;
+    if (!c.hasError('placa') || !(c.touched || c.dirty)) return '';
+    return MENSAJE_PLACA[(c.getError('placa') as { pais: PaisPlaca }).pais];
+  }
+
+  /** Etiqueta del documento de un cliente, para la ficha y el listado. */
+  protected etiquetaDoc(cliente: Cliente): string {
+    return etiquetaDocumento(cliente.tipoDocumento);
   }
 
   /** Las placas bolivianas van en mayúsculas: se normaliza al escribir. */
@@ -817,8 +926,16 @@ export class Clientes {
       return;
     }
 
+    if (conVehiculo && this.formularioVehiculo.invalid) {
+      this.crearOtro = false;
+      this.formularioVehiculo.markAllAsTouched();
+      this.notificacion.advertencia('Revise los datos del vehículo: la placa no tiene el formato del país elegido.');
+      return;
+    }
+
     this.guardando.set(true);
-    const datos = this.formulario.getRawValue();
+    const { prefijo, ...resto } = this.formulario.getRawValue();
+    const datos = { ...resto, telefono: componerTelefono(prefijo, resto.telefono) };
 
     const peticion = enEdicion
       ? this.servicio.actualizar(enEdicion.clienteId, datos)

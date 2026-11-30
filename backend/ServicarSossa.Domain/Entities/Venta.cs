@@ -1,3 +1,4 @@
+using ServicarSossa.Domain.Atributos;
 using ServicarSossa.Domain.Enums;
 
 namespace ServicarSossa.Domain.Entities;
@@ -24,6 +25,7 @@ public class Venta
     public MetodoPago MetodoPago { get; set; } = MetodoPago.Efectivo;
     public decimal Total { get; set; }
     public EstadoVenta Estado { get; set; } = EstadoVenta.Emitida;
+    [EnMayusculas]
     public string? Observaciones { get; set; }
 
     // Navegación

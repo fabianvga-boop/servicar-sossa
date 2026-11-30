@@ -57,7 +57,7 @@ public class ProveedorService(
             ProveedorId = await generadorId.SiguienteAsync<Proveedor>("PRO", ct),
             Nombre = nombre,
             Contacto = Limpiar(dto.Contacto),
-            Telefono = Limpiar(dto.Telefono),
+            Telefono = Formatos.NormalizarTelefono(dto.Telefono),
             Email = Limpiar(dto.Email)?.ToLowerInvariant(),
             Direccion = Limpiar(dto.Direccion)
         };
@@ -91,7 +91,7 @@ public class ProveedorService(
 
         proveedor.Nombre = nombre;
         proveedor.Contacto = Limpiar(dto.Contacto);
-        proveedor.Telefono = Limpiar(dto.Telefono);
+        proveedor.Telefono = Formatos.NormalizarTelefono(dto.Telefono);
         proveedor.Email = Limpiar(dto.Email)?.ToLowerInvariant();
         proveedor.Direccion = Limpiar(dto.Direccion);
 

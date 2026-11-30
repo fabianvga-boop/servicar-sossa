@@ -1,3 +1,4 @@
+using ServicarSossa.Domain.Atributos;
 using ServicarSossa.Domain.Enums;
 
 namespace ServicarSossa.Domain.Entities;
@@ -18,10 +19,12 @@ public class OrdenServicio
     public string? ServicioId { get; set; }
 
     /// <summary>Nombre libre del servicio cuando no está en el catálogo.</summary>
+    [EnMayusculas]
     public string? NombreLibre { get; set; }
 
     public string? DiagnosticoId { get; set; }
     public string MecanicoId { get; set; } = string.Empty;
+    [EnMayusculas]
     public string? Descripcion { get; set; }
     public decimal Precio { get; set; }
 

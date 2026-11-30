@@ -1,3 +1,4 @@
+using ServicarSossa.Domain.Atributos;
 using ServicarSossa.Domain.Enums;
 
 namespace ServicarSossa.Domain.Entities;
@@ -10,7 +11,9 @@ namespace ServicarSossa.Domain.Entities;
 public class Repuesto
 {
     public string RepuestoId { get; set; } = string.Empty;   // REP-001
+    [EnMayusculas]
     public string Nombre { get; set; } = string.Empty;
+    [EnMayusculas]
     public string? Descripcion { get; set; }
     public int StockActual { get; set; }
     public int StockMinimo { get; set; }

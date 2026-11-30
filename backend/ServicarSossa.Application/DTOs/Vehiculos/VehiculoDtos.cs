@@ -1,15 +1,19 @@
 using System.ComponentModel.DataAnnotations;
+using ServicarSossa.Application.Common;
 using ServicarSossa.Domain.Enums;
 
 namespace ServicarSossa.Application.DTOs.Vehiculos;
 
 /// <summary>USU009 — alta de vehículo. El ID lo genera la capa de aplicación.</summary>
-public class VehiculoRequestDto
+public class VehiculoRequestDto : IValidatableObject
 {
     [Required(ErrorMessage = "El cliente propietario es obligatorio.")]
     [RegularExpression(@"^CLI-\d{3,}$", ErrorMessage = "El cliente debe tener el formato CLI-000.")]
     public string ClienteId { get; set; } = string.Empty;
 
+    /// <summary>Define el formato que se le exige a la placa.</summary>
+    public PaisPlaca PaisPlaca { get; set; } = PaisPlaca.Bolivia;
+
     [Required(ErrorMessage = "La placa es obligatoria.")]
     [MaxLength(15)]
     public string Placa { get; set; } = string.Empty;
@@ -36,11 +40,20 @@ public class VehiculoRequestDto
 
     [Range(0, int.MaxValue, ErrorMessage = "El kilometraje no puede ser negativo.")]
     public int? Kilometraje { get; set; }
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext _)
+    {
+        var placa = Formatos.ErrorPlaca(PaisPlaca, Placa);
+        if (placa is not null) yield return new ValidationResult(placa, [nameof(Placa)]);
+    }
 }
 
 /// <summary>USU010 — edición de vehículo. El cliente propietario no se reasigna aquí.</summary>
-public class VehiculoUpdateDto
+public class VehiculoUpdateDto : IValidatableObject
 {
+    /// <summary>Define el formato que se le exige a la placa.</summary>
+    public PaisPlaca PaisPlaca { get; set; } = PaisPlaca.Bolivia;
+
     [Required(ErrorMessage = "La placa es obligatoria.")]
     [MaxLength(15)]
     public string Placa { get; set; } = string.Empty;
@@ -67,6 +80,12 @@ public class VehiculoUpdateDto
 
     [Range(0, int.MaxValue, ErrorMessage = "El kilometraje no puede ser negativo.")]
     public int? Kilometraje { get; set; }
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext _)
+    {
+        var placa = Formatos.ErrorPlaca(PaisPlaca, Placa);
+        if (placa is not null) yield return new ValidationResult(placa, [nameof(Placa)]);
+    }
 }
 
 /// <summary>Salida pública de un vehículo.</summary>
@@ -75,6 +94,7 @@ public class VehiculoResponseDto
     public string VehiculoId { get; set; } = string.Empty;
     public string ClienteId { get; set; } = string.Empty;
     public string NombreCliente { get; set; } = string.Empty;
+    public PaisPlaca PaisPlaca { get; set; }
     public string Placa { get; set; } = string.Empty;
     public string Marca { get; set; } = string.Empty;
     public string Modelo { get; set; } = string.Empty;

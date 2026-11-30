@@ -1,3 +1,4 @@
+using ServicarSossa.Domain.Atributos;
 using ServicarSossa.Domain.Enums;
 
 namespace ServicarSossa.Domain.Entities;
@@ -17,6 +18,7 @@ public class VehiculoZonaObservacion
     public string? DiagnosticoId { get; set; }
     public string Zona { get; set; } = string.Empty;        // capo, parabrisas, puerta_del_izq, ...
     public EstadoZonaVehiculo Estado { get; set; }
+    [EnMayusculas]
     public string? Detalle { get; set; }
     public DateTime FechaRegistro { get; set; } = DateTime.UtcNow;
 

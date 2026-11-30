@@ -1,3 +1,4 @@
+using ServicarSossa.Domain.Atributos;
 using ServicarSossa.Domain.Enums;
 
 namespace ServicarSossa.Domain.Entities;
@@ -6,7 +7,9 @@ namespace ServicarSossa.Domain.Entities;
 public class Usuario
 {
     public string UsuarioId { get; set; } = string.Empty;    // USU-001
+    [EnMayusculas]
     public string Nombre { get; set; } = string.Empty;
+    [EnMayusculas]
     public string Apellido { get; set; } = string.Empty;
     public string Email { get; set; } = string.Empty;        // UNIQUE
     public string Username { get; set; } = string.Empty;     // UNIQUE

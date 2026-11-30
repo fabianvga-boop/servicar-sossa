@@ -127,8 +127,17 @@ import { ElegirFoto } from '../../shared/components/elegir-foto';
         </form>
       </section>
     </div>
+
+    <!-- Crédito que exige la licencia gratuita de los íconos del menú -->
   `,
   styles: `
+    .credito {
+      margin: 24px 0 0;
+      font-size: 11.5px;
+      color: var(--gris-400);
+    }
+    .credito a { color: inherit; text-decoration: underline; }
+
     .perfil-columnas {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));

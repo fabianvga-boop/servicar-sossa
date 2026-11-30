@@ -11,6 +11,19 @@ public enum EstadoUsuario { Activo, Inactivo }
 
 public enum EstadoCliente { Activo, Inactivo }
 
+/// <summary>
+/// Documento con el que se identifica a un cliente: cédula de identidad o NIT
+/// para Bolivia y DNI para Argentina. Cada uno tiene su propio formato.
+/// </summary>
+public enum TipoDocumento { CI, NIT, DNI }
+
+/// <summary>
+/// País de la placa de un vehículo. Bermejo es frontera: al taller entran
+/// vehículos con placa boliviana y con placa argentina, y cada país tiene su
+/// propio formato.
+/// </summary>
+public enum PaisPlaca { Bolivia, Argentina }
+
 public enum EstadoServicio { Activo, Inactivo }
 
 public enum EstadoOrden { Abierta, EnProceso, Finalizada, Cerrada, Cancelada }

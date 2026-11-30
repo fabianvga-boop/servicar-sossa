@@ -1,3 +1,4 @@
+using ServicarSossa.Domain.Atributos;
 using ServicarSossa.Domain.Enums;
 
 namespace ServicarSossa.Domain.Entities;
@@ -15,6 +16,7 @@ public class Pago
     public decimal Monto { get; set; }                       // CHECK > 0
     public DateTime FechaPago { get; set; } = DateTime.UtcNow;
     public MetodoPago MetodoPago { get; set; }
+    [EnMayusculas]
     public string? Referencia { get; set; }
 
 

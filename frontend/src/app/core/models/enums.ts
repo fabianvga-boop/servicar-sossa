@@ -15,6 +15,19 @@ export enum EstadoCliente {
   Inactivo = 1,
 }
 
+/** Documento del cliente: CI o NIT de Bolivia, DNI de Argentina. */
+export enum TipoDocumento {
+  CI = 0,
+  NIT = 1,
+  DNI = 2,
+}
+
+/** País de la placa de un vehículo: cada uno tiene su formato. */
+export enum PaisPlaca {
+  Bolivia = 0,
+  Argentina = 1,
+}
+
 export enum EstadoServicio {
   Activo = 0,
   Inactivo = 1,

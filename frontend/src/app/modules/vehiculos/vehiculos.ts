@@ -1,3 +1,4 @@
+import { SoloEnteros } from '../../shared/solo-enteros';
 import { DecimalPipe } from '@angular/common';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -5,7 +6,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 
-import { EstadoCliente, EstadoDiag, EstadoOrden, RespuestaCliente } from '../../core/models/enums';
+import { EstadoCliente, EstadoDiag, EstadoOrden, PaisPlaca, RespuestaCliente } from '../../core/models/enums';
 import { Cliente, Vehiculo } from '../../core/models/personas.model';
 import { Diagnostico, Orden } from '../../core/models/taller.model';
 import { urlArchivo } from '../../core/services/api-base';
@@ -17,7 +18,15 @@ import { PreferenciasService } from '../../core/services/preferencias.service';
 import { DiagnosticosService } from '../../core/services/taller.service';
 import { VehiculosService } from '../../core/services/vehiculos.service';
 import { coincidePorPalabras } from '../../shared/busqueda';
+import { Bandera } from '../../shared/components/bandera';
 import { Cajon } from '../../shared/components/cajon';
+import {
+  AYUDA_PLACA,
+  MENSAJE_PLACA,
+  PAISES_PLACA,
+  nombrePais,
+  validadorPlaca,
+} from '../../shared/formatos';
 import { EstadoTabla } from '../../shared/components/estado-tabla';
 import { Paginador } from '../../shared/components/paginador';
 import { Placa } from '../../shared/components/placa';
@@ -69,6 +78,7 @@ interface Portada {
 @Component({
   selector: 'app-vehiculos',
   imports: [
+    SoloEnteros,
     ReactiveFormsModule,
     DecimalPipe,
     Cajon,
@@ -79,6 +89,7 @@ interface Portada {
     EnfocarError,
     SiTieneRol,
     Placa,
+    Bandera,
   ],
   templateUrl: './vehiculos.html',
   styleUrl: './vehiculos.css',
@@ -151,6 +162,22 @@ export class Vehiculos {
 
   /** Espejo reactivo de la placa: alimenta la vista previa en vivo. */
   protected readonly placaActual = signal('');
+
+  protected readonly PAISES_PLACA = PAISES_PLACA;
+  protected readonly nombrePais = nombrePais;
+
+  /** País de la placa elegido, para marcar su botón, la vista previa y la ayuda. */
+  protected readonly paisPlacaSel = signal<PaisPlaca>(PaisPlaca.Bolivia);
+
+  /** La placa argentina no tiene el formato de la boliviana: se revisa de nuevo. */
+  protected cambioPaisPlaca(): void {
+    this.paisPlacaSel.set(this.formulario.controls.paisPlaca.value);
+    this.formulario.controls.placa.updateValueAndValidity();
+  }
+
+  protected ayudaPlaca(): string {
+    return AYUDA_PLACA[this.paisPlacaSel()];
+  }
   /** Espejo reactivo de la marca: acota los modelos sugeridos a esa marca. */
   protected readonly marcaActual = signal('');
 
@@ -159,7 +186,8 @@ export class Vehiculos {
 
   protected readonly formulario = this.fb.nonNullable.group({
     clienteId: ['', Validators.required],
-    placa: ['', [Validators.required, Validators.maxLength(15)]],
+    paisPlaca: [PaisPlaca.Bolivia],
+    placa: ['', [Validators.required, Validators.maxLength(15), validadorPlaca]],
     marca: ['', [Validators.required, Validators.maxLength(50)]],
     modelo: ['', [Validators.required, Validators.maxLength(50)]],
     anio: [null as number | null, [Validators.min(1900), Validators.max(2100)]],
@@ -427,6 +455,7 @@ export class Vehiculos {
     if (!campo || !this.invalido(control)) return '';
 
     if (campo.hasError('required')) return 'Este campo es obligatorio.';
+    if (campo.hasError('placa')) return MENSAJE_PLACA[(campo.getError('placa') as { pais: PaisPlaca }).pais];
     if (campo.hasError('min') || campo.hasError('max'))
       return 'El año debe estar entre 1900 y 2100.';
     if (campo.hasError('maxlength')) {
@@ -440,12 +469,12 @@ export class Vehiculos {
   protected abrirNuevo(): void {
     this.editando.set(null);
     this.volverAFicha = null;
-    // El año casi siempre es el actual: se ofrece hecho y solo se corrige si no.
     this.formulario.reset({
       kilometraje: null,
       clienteId: this.clienteFiltro(),
-      anio: new Date().getFullYear(),
+      anio: null,
     });
+    this.paisPlacaSel.set(PaisPlaca.Bolivia);
     this.formulario.controls.clienteId.enable();
     this.placaActual.set('');
     this.marcaActual.set('');
@@ -456,6 +485,7 @@ export class Vehiculos {
     this.editando.set(vehiculo);
     this.formulario.patchValue({
       clienteId: vehiculo.clienteId,
+      paisPlaca: vehiculo.paisPlaca ?? PaisPlaca.Bolivia,
       placa: vehiculo.placa,
       marca: vehiculo.marca,
       modelo: vehiculo.modelo,
@@ -466,6 +496,7 @@ export class Vehiculos {
       kilometraje: vehiculo.kilometraje ?? null,
     });
     this.placaActual.set(vehiculo.placa ?? '');
+    this.paisPlacaSel.set(vehiculo.paisPlaca ?? PaisPlaca.Bolivia);
     this.marcaActual.set(vehiculo.marca ?? '');
 
     // El propietario no se reasigna desde aquí: el backend no lo permite.
@@ -517,6 +548,7 @@ export class Vehiculos {
 
     const peticion = enEdicion
       ? this.servicio.actualizar(enEdicion.vehiculoId, {
+          paisPlaca: datos.paisPlaca,
           placa: datos.placa,
           marca: datos.marca,
           modelo: datos.modelo,

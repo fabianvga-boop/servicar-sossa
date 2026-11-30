@@ -39,3 +39,19 @@
 .ficha-prov-pie .btn { justify-content: center; }
 
 
+
+/* Código de país pegado al número, igual que en el formulario de clientes. */
+.campo-doble {
+  display: flex;
+  gap: 8px;
+}
+
+.campo-doble select {
+  flex: 0 0 auto;
+  width: auto;
+}
+
+.campo-doble input {
+  flex: 1 1 auto;
+  min-width: 0;
+}

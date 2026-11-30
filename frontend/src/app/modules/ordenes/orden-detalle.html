@@ -238,7 +238,7 @@
           @let fotosT = fotosDe(servicio);
           @let avanza = puedeAvanzarServicios() && puedeTrabajar() && !hecho;
           @let edita = puedeTrabajar() && editableTrabajo();
-          <article class="trabajo" [class.hecho]="hecho" [class.actual]="enCurso">
+          <article class="trabajo" [class.hecho]="hecho" [class.actual]="enCurso" [class.en-edicion]="trabajoEnEdicion() === servicio.ordenServicioId">
             <span class="trabajo-marca" aria-hidden="true">
               @if (hecho) {
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10" /></svg>
@@ -286,19 +286,43 @@
               @if (suyos.length > 0 || (servicio.requiereRepuesto && hecho)) {
                 <div class="trabajo-piezas">
                   @for (r of suyos; track r.ordenRepuestoId) {
-                    <div class="trabajo-pieza">
-                      <span class="trabajo-pieza-ico" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8v8l9 5 9-5z" /><path d="m3 8 9 5 9-5M12 13v8" /></svg>
+                    <div
+                      class="trabajo-pieza"
+                      [class.editable]="edita"
+                      [class.en-edicion]="editandoRepuesto()?.ordenRepuestoId === r.ordenRepuestoId"
+                      [attr.role]="edita ? 'button' : null"
+                      [attr.tabindex]="edita ? 0 : null"
+                      [attr.title]="edita ? 'Editar repuesto' : null"
+                      (click)="edita && !procesando() && abrirEditarRepuesto(r)"
+                      (keydown.enter)="edita && !procesando() && abrirEditarRepuesto(r)"
+                    >
+                      @let fotoPieza = fotoRepuesto(r);
+                      @if (fotoPieza) {
+                        <img class="trabajo-pieza-foto" [src]="urlArchivo(fotoPieza)" alt="" loading="lazy" />
+                      } @else {
+                        <span class="trabajo-pieza-ico" aria-hidden="true">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8v8l9 5 9-5z" /><path d="m3 8 9 5 9-5M12 13v8" /></svg>
+                        </span>
+                      }
+                      <span class="trabajo-pieza-textos">
+                        <b>{{ r.nombreRepuesto }}</b>
+                        <span class="etiqueta-cantidad">{{ r.cantidad }} {{ r.cantidad === 1 ? 'unidad' : 'unidades' }}</span>
+                        @if (r.origen !== OrigenRepuesto.Inventario) {
+                          <span class="trabajo-pieza-origen">{{ ETIQUETAS.origenRepuesto[r.origen] }}</span>
+                        }
                       </span>
-                      <b>{{ r.nombreRepuesto }}</b>
-                      <span class="etiqueta-cantidad">×{{ r.cantidad }}</span>
-                      @if (r.origen !== OrigenRepuesto.Inventario) {
-                        <span class="trabajo-pieza-origen">{{ ETIQUETAS.origenRepuesto[r.origen] }}</span>
+                      <!-- Se toca la fila para editar el repuesto -->
+                      @if (edita) {
+                        <svg class="trabajo-pieza-lapiz no-imprimir" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z" /></svg>
                       }
                     </div>
                   }
                   @if (suyos.length === 0) {
                     <span class="chip-trabajo ambar">Sin repuesto (excepción)</span>
+                  }
+                  <!-- Un trabajo ya hecho también admite otro repuesto -->
+                  @if (hecho && edita && servicio.requiereRepuesto) {
+                    <button type="button" class="btn-enlace otra-pieza no-imprimir" [disabled]="procesando()" (click)="abrirPanelRepuesto(servicio)">+ Repuesto</button>
                   }
                 </div>
               }
@@ -369,7 +393,7 @@
                     }
                   </div>
                 } @else if (edita && servicio.requiereRepuesto) {
-                  <button type="button" class="btn-enlace otra-pieza" (click)="abrirPanelRepuesto(servicio)">+ Agregar otro repuesto</button>
+                  <button type="button" class="btn-enlace otra-pieza" (click)="abrirPanelRepuesto(servicio)">+ Repuesto</button>
                 }
 
                 <!-- Nota del trabajo: se escribe o se dicta -->
@@ -553,7 +577,7 @@
             <span class="repuesto-usado-textos">
               <span class="repuesto-usado-nombre">
                 <strong>{{ repuesto.nombreRepuesto }}</strong>
-                <span class="etiqueta-cantidad">×{{ repuesto.cantidad }}</span>
+                <span class="etiqueta-cantidad">{{ repuesto.cantidad }} {{ repuesto.cantidad === 1 ? 'unidad' : 'unidades' }}</span>
               </span>
               @if (repuesto.nombreServicio || repuesto.origen !== OrigenRepuesto.Inventario) {
                 <span class="repuesto-usado-datos">
@@ -909,8 +933,8 @@
 
   @if (panelRepuesto()) {
     <app-cajon
-      titulo="Repuesto para el trabajo"
-      [subtitulo]="servicioDelRepuesto()?.nombreServicio ?? 'Elija abajo para qué trabajo es'"
+      [titulo]="cambiandoLinea() ? 'Cambiar repuesto' : 'Repuesto para el trabajo'"
+      [subtitulo]="subtituloPanelRepuesto()"
       [ancho]="600"
       [enfocarCampo]="false"
       (cerrar)="panelRepuesto.set(false)"
@@ -1037,7 +1061,7 @@
         </div>
       }
 
-      <div class="cantidad-grande">
+      <div class="cantidad-grande" id="cantidad-repuesto">
         <div>
           <span>Cantidad</span>
           @if (nuevoRepuesto.origen === OrigenRepuesto.Inventario && repuestoElegido(); as elegido) {
@@ -1151,8 +1175,10 @@
           </div>
           <p class="subtotal-editar">Total: <strong class="monto-mono">{{ (edicion.cantidad * edicion.precioUnitario) | bs }}</strong></p>
         }
+        <button type="button" class="btn-enlace enlace-cambiar-repuesto" [disabled]="procesando()" (click)="cambiarPorOtroRepuesto(repuesto)">Cambiar por otro repuesto</button>
       </div>
       <div pie class="pie-editar">
+        <button type="button" class="btn-enlace texto-rojo" [disabled]="procesando()" (click)="quitarDesdeEdicion(repuesto)">Quitar</button>
         <button type="button" class="btn btn-secundario" (click)="editandoRepuesto.set(null)">Cancelar</button>
         <button type="button" class="btn btn-primario crece" [disabled]="procesando()" (click)="guardarRepuestoEditado()">Guardar</button>
       </div>
@@ -1185,6 +1211,18 @@
       [procesando]="procesando()"
       (confirmar)="cancelarOrden()"
       (cancelar)="porCancelar.set(false)"
+    />
+  }
+
+  @if (trabajoPorQuitar(); as t) {
+    <app-confirmacion
+      titulo="Quitar trabajo"
+      [mensaje]="textoQuitarTrabajo(t)"
+      textoConfirmar="Quitar"
+      [peligroso]="true"
+      [procesando]="procesando()"
+      (confirmar)="confirmarQuitarTrabajo()"
+      (cancelar)="trabajoPorQuitar.set(null)"
     />
   }
 

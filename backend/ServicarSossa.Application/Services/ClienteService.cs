@@ -45,7 +45,7 @@ public class ClienteService(
     public async Task<Result<ClienteResponseDto>> CreateAsync(
         ClienteRequestDto dto, string usuarioId, CancellationToken ct = default)
     {
-        var ciNit = dto.CiNit.Trim();
+        var ciNit = Formatos.NormalizarDocumento(dto.CiNit);
 
         if (await clientes.ExistsAsync(c => c.CiNit == ciNit, ct))
             return Result<ClienteResponseDto>.Conflicto(
@@ -57,8 +57,9 @@ public class ClienteService(
             Nombre = dto.Nombre.Trim(),
             Apellido = string.IsNullOrWhiteSpace(dto.Apellido) ? null : dto.Apellido.Trim(),
             RazonSocial = string.IsNullOrWhiteSpace(dto.RazonSocial) ? null : dto.RazonSocial.Trim(),
+            TipoDocumento = dto.TipoDocumento,
             CiNit = ciNit,
-            Telefono = string.IsNullOrWhiteSpace(dto.Telefono) ? null : dto.Telefono.Trim(),
+            Telefono = Formatos.NormalizarTelefono(dto.Telefono),
             Email = string.IsNullOrWhiteSpace(dto.Email) ? null : dto.Email.Trim().ToLowerInvariant(),
             Direccion = string.IsNullOrWhiteSpace(dto.Direccion) ? null : dto.Direccion.Trim(),
             Estado = EstadoCliente.Activo,
@@ -86,7 +87,7 @@ public class ClienteService(
         if (cliente is null)
             return Result<ClienteResponseDto>.NoEncontrado($"No existe el cliente {id}.");
 
-        var ciNit = dto.CiNit.Trim();
+        var ciNit = Formatos.NormalizarDocumento(dto.CiNit);
 
         if (await clientes.ExistsAsync(c => c.CiNit == ciNit && c.ClienteId != id, ct))
             return Result<ClienteResponseDto>.Conflicto(
@@ -95,8 +96,9 @@ public class ClienteService(
         cliente.Nombre = dto.Nombre.Trim();
         cliente.Apellido = string.IsNullOrWhiteSpace(dto.Apellido) ? null : dto.Apellido.Trim();
         cliente.RazonSocial = string.IsNullOrWhiteSpace(dto.RazonSocial) ? null : dto.RazonSocial.Trim();
+        cliente.TipoDocumento = dto.TipoDocumento;
         cliente.CiNit = ciNit;
-        cliente.Telefono = string.IsNullOrWhiteSpace(dto.Telefono) ? null : dto.Telefono.Trim();
+        cliente.Telefono = Formatos.NormalizarTelefono(dto.Telefono);
         cliente.Email = string.IsNullOrWhiteSpace(dto.Email) ? null : dto.Email.Trim().ToLowerInvariant();
         cliente.Direccion = string.IsNullOrWhiteSpace(dto.Direccion) ? null : dto.Direccion.Trim();
 
@@ -143,6 +145,7 @@ public class ClienteService(
         Nombre = c.Nombre,
         Apellido = c.Apellido,
         RazonSocial = c.RazonSocial,
+        TipoDocumento = c.TipoDocumento,
         CiNit = c.CiNit,
         Telefono = c.Telefono,
         Email = c.Email,

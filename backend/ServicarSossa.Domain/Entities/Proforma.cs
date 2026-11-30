@@ -1,3 +1,4 @@
+using ServicarSossa.Domain.Atributos;
 using ServicarSossa.Domain.Enums;
 
 namespace ServicarSossa.Domain.Entities;
@@ -16,6 +17,7 @@ public class Proforma
     public DateTime FechaEmision { get; set; } = DateTime.UtcNow;
 
     /// <summary>NIT o razón social que el cliente pide que figure en el documento.</summary>
+    [EnMayusculas]
     public string? NitRazonSocial { get; set; }
 
     public decimal Total { get; set; }

@@ -1,10 +1,11 @@
 using System.ComponentModel.DataAnnotations;
+using ServicarSossa.Application.Common;
 using ServicarSossa.Domain.Enums;
 
 namespace ServicarSossa.Application.DTOs.Usuarios;
 
 /// <summary>USU001 — alta de usuario. El ID lo genera la capa de aplicación.</summary>
-public class UsuarioRequestDto
+public class UsuarioRequestDto : IValidatableObject
 {
     [Required(ErrorMessage = "El nombre es obligatorio.")]
     [MaxLength(100)]
@@ -31,13 +32,18 @@ public class UsuarioRequestDto
     [RegularExpression(@"^ROL-\d{3,}$", ErrorMessage = "El rol debe tener el formato ROL-000.")]
     public string RolId { get; set; } = string.Empty;
 
-    [Phone(ErrorMessage = "El formato del teléfono no es válido.")]
     [MaxLength(20)]
     public string? Telefono { get; set; }
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext _)
+    {
+        var telefono = Formatos.ErrorTelefono(Telefono);
+        if (telefono is not null) yield return new ValidationResult(telefono, [nameof(Telefono)]);
+    }
 }
 
 /// <summary>USU003 — edición. La contraseña se cambia por su propio endpoint.</summary>
-public class UsuarioUpdateDto
+public class UsuarioUpdateDto : IValidatableObject
 {
     [Required(ErrorMessage = "El nombre es obligatorio.")]
     [MaxLength(100)]
@@ -56,9 +62,14 @@ public class UsuarioUpdateDto
     [RegularExpression(@"^ROL-\d{3,}$", ErrorMessage = "El rol debe tener el formato ROL-000.")]
     public string RolId { get; set; } = string.Empty;
 
-    [Phone(ErrorMessage = "El formato del teléfono no es válido.")]
     [MaxLength(20)]
     public string? Telefono { get; set; }
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext _)
+    {
+        var telefono = Formatos.ErrorTelefono(Telefono);
+        if (telefono is not null) yield return new ValidationResult(telefono, [nameof(Telefono)]);
+    }
 }
 
 /// <summary>USU004 — activar/desactivar usuario (no se borra físicamente).</summary>

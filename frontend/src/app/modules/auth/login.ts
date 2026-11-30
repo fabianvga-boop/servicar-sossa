@@ -5,6 +5,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { DATOS_TALLER } from '../../core/datos-taller';
 import { AuthService } from '../../core/services/auth.service';
 import { NotificacionService } from '../../core/services/notificacion.service';
+import { environment } from '../../../environments/environment';
 
 @Component({
   selector: 'app-login',
@@ -363,6 +364,12 @@ export class Login {
     username: ['', Validators.required],
     password: ['', Validators.required],
   });
+
+  constructor() {
+    // Despierta el servidor (Render lo duerme sin uso) mientras la persona escribe sus datos.
+    // Va por fetch y no por HttpClient para que el interceptor no muestre avisos si falla.
+    fetch(`${environment.apiUrl}/salud`, { cache: 'no-store' }).catch(() => undefined);
+  }
 
   protected invalido(control: string): boolean {
     const campo = this.formulario.get(control);

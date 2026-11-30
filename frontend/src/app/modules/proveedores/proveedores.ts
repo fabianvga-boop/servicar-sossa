@@ -7,6 +7,18 @@ import { Compra, Proveedor } from '../../core/models/inventario.model';
 import { ComprasService, ProveedoresService } from '../../core/services/inventario.service';
 import { NotificacionService } from '../../core/services/notificacion.service';
 import { coincidePorPalabras } from '../../shared/busqueda';
+import {
+  AYUDA_TELEFONO,
+  MENSAJE_TELEFONO,
+  PREFIJOS,
+  Prefijo,
+  componerTelefono,
+  enlaceLlamada,
+  enlaceWhatsapp,
+  separarTelefono,
+  validadorTelefono,
+} from '../../shared/formatos';
+import { Bandera } from '../../shared/components/bandera';
 import { Confirmacion } from '../../shared/components/confirmacion';
 import { EstadoTabla } from '../../shared/components/estado-tabla';
 import { Cajon } from '../../shared/components/cajon';
@@ -38,6 +50,7 @@ interface FilaProveedor {
     ReactiveFormsModule,
     RouterLink,
     DatePipe,
+    Bandera,
     Cajon,
     Paginador,
     Confirmacion,
@@ -143,20 +156,14 @@ export class Proveedores {
     return meses === 1 ? 'hace 1 mes' : `hace ${meses} meses`;
   }
 
-  protected enlaceLlamada(telefono: string): string {
-    return 'tel:' + telefono.replace(/[^\d+]/g, '');
-  }
+  protected enlaceLlamada = enlaceLlamada;
 
   /**
    * Enlace directo a un chat de WhatsApp para pedir repuestos al instante. El
    * teléfono se guarda como texto libre: acá solo se limpia para armar la
    * URL — si no trae código de país se asume Bolivia (+591).
    */
-  protected linkWhatsapp(telefono: string): string {
-    const digitos = telefono.replace(/\D/g, '');
-    const conCodigo = digitos.startsWith('591') ? digitos : `591${digitos}`;
-    return `https://wa.me/${conCodigo}`;
-  }
+  protected linkWhatsapp = enlaceWhatsapp;
 
   // --- Menú ⋯, ficha y atajos ---------------------------------------------------
 
@@ -187,7 +194,8 @@ export class Proveedores {
   protected readonly formulario = this.fb.nonNullable.group({
     nombre: ['', [Validators.required, Validators.maxLength(150)]],
     contacto: ['', Validators.maxLength(100)],
-    telefono: ['', Validators.maxLength(20)],
+    prefijo: ['+591' as Prefijo],
+    telefono: ['', [Validators.maxLength(20), validadorTelefono]],
     email: ['', [Validators.email, Validators.maxLength(150)]],
     direccion: ['', Validators.maxLength(200)],
   });
@@ -226,6 +234,7 @@ export class Proveedores {
 
     if (campo.hasError('required')) return 'Este campo es obligatorio.';
     if (campo.hasError('email')) return 'Ingrese un email válido.';
+    if (campo.hasError('telefono')) return MENSAJE_TELEFONO[campo.getError('telefono') as Prefijo];
     if (campo.hasError('maxlength')) {
       const { requiredLength } = campo.getError('maxlength');
       return `Máximo ${requiredLength} caracteres.`;
@@ -240,7 +249,8 @@ export class Proveedores {
   protected abrirNuevo(): void {
     this.ficha.set(null);
     this.editando.set(null);
-    this.formulario.reset();
+    this.formulario.reset({ prefijo: '+591' });
+    this.prefijoTel.set('+591');
     this.formularioAbierto.set(true);
   }
 
@@ -252,6 +262,28 @@ export class Proveedores {
   /** La ficha que estaba abierta al empezar a editar (null: se vino de la tabla). */
   private fichaPrevia: FilaProveedor | null = null;
 
+  protected readonly PREFIJOS = PREFIJOS;
+
+  /** Prefijo elegido, para el texto de ayuda del teléfono. */
+  protected readonly prefijoTel = signal<Prefijo>('+591');
+
+  /** El número de Argentina no tiene los dígitos del de Bolivia: se revisa de nuevo. */
+  protected cambioPrefijo(): void {
+    this.prefijoTel.set(this.formulario.controls.prefijo.value);
+    this.formulario.controls.telefono.updateValueAndValidity();
+  }
+
+  /** Separa el teléfono guardado y deja el aviso acorde al país. */
+  private cargarTelefono(telefono: string | null | undefined) {
+    const partes = separarTelefono(telefono);
+    this.prefijoTel.set(partes.prefijo);
+    return partes;
+  }
+
+  protected ayudaTelefono(): string {
+    return AYUDA_TELEFONO[this.prefijoTel()];
+  }
+
   protected abrirEditar(proveedor: Proveedor): void {
     this.menuDe.set(null);
     this.fichaPrevia = this.ficha();
@@ -260,7 +292,7 @@ export class Proveedores {
     this.formulario.patchValue({
       nombre: proveedor.nombre,
       contacto: proveedor.contacto ?? '',
-      telefono: proveedor.telefono ?? '',
+      ...this.cargarTelefono(proveedor.telefono),
       email: proveedor.email ?? '',
       direccion: proveedor.direccion ?? '',
     });
@@ -290,7 +322,8 @@ export class Proveedores {
     }
 
     this.guardando.set(true);
-    const datos = this.formulario.getRawValue();
+    const { prefijo, ...resto } = this.formulario.getRawValue();
+    const datos = { ...resto, telefono: componerTelefono(prefijo, resto.telefono) };
     const enEdicion = this.editando();
 
     const peticion = enEdicion
@@ -306,7 +339,8 @@ export class Proveedores {
         this.guardando.set(false);
         if (seguir) {
           this.editando.set(null);
-          this.formulario.reset();
+          this.formulario.reset({ prefijo: '+591' });
+    this.prefijoTel.set('+591');
         } else {
           this.cerrarSinVolver();
         }

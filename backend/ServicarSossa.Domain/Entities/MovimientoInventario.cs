@@ -1,3 +1,4 @@
+using ServicarSossa.Domain.Atributos;
 using ServicarSossa.Domain.Enums;
 
 namespace ServicarSossa.Domain.Entities;
@@ -25,6 +26,7 @@ public class MovimientoInventario
     public string? Referencia { get; set; }
 
     /// <summary>Proveedor, "Compra ocasional (…)", motivo del ajuste…</summary>
+    [EnMayusculas]
     public string? Detalle { get; set; }
 
     public decimal? PrecioUnitario { get; set; }

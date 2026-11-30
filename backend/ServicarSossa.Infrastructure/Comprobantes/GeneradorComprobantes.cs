@@ -181,19 +181,19 @@ public class GeneradorComprobantes : IGeneradorComprobantes
 
             tabla.Cell().Element(Fila).Column(celda =>
             {
-                // Primero lo que encontró el mecánico; después, en chico, lo que contó el cliente.
+                // Primero lo que encontró el mecánico; después, en chico, el motivo de ingreso.
                 if (!string.IsNullOrWhiteSpace(p.ObservacionesTecnicas))
                 {
                     celda.Item().Text("DIAGNÓSTICO DEL MECÁNICO").FontSize(7.5f).Bold().LetterSpacing(0.06f).FontColor(Gris);
                     celda.Item().PaddingTop(2).Text(p.ObservacionesTecnicas).FontSize(10).LineHeight(1.35f);
-                    celda.Item().PaddingTop(8).Text("LO QUE CONTÓ EL CLIENTE")
+                    celda.Item().PaddingTop(8).Text("MOTIVO DE INGRESO")
                         .FontSize(7.5f).Bold().LetterSpacing(0.06f).FontColor(Gris);
                     celda.Item().PaddingTop(2).Text(p.DescripcionFalla)
                         .FontSize(9.5f).LineHeight(1.35f).FontColor(TintaSuave);
                 }
                 else
                 {
-                    celda.Item().Text("LO QUE CONTÓ EL CLIENTE").FontSize(7.5f).Bold().LetterSpacing(0.06f).FontColor(Gris);
+                    celda.Item().Text("MOTIVO DE INGRESO").FontSize(7.5f).Bold().LetterSpacing(0.06f).FontColor(Gris);
                     celda.Item().PaddingTop(2).Text(p.DescripcionFalla).FontSize(10).LineHeight(1.35f);
                 }
             });
@@ -221,16 +221,18 @@ public class GeneradorComprobantes : IGeneradorComprobantes
             {
                 der.Item().Element(e => LineaTotalDestacada(e, "Total estimado", p.MontoEstimado));
 
-                // La decisión del cliente, en un marco sin relleno: amarillo
-                // mientras está pendiente, verde aprobada, rojo rechazada.
-                var (texto, marco, tinta) = p.RespuestaCliente switch
+                // La decisión del cliente, en un marco sin relleno: verde aprobada,
+                // rojo rechazada. Mientras no responde, no se muestra nada.
+                (string texto, string marco, string tinta)? decision = p.RespuestaCliente switch
                 {
                     var r when r.Equals("Aprobado", StringComparison.OrdinalIgnoreCase)
                         => ($"APROBADO POR EL CLIENTE · {p.FechaRespuestaCliente:dd/MM/yyyy}", Verde, Verde),
                     var r when r.Equals("Rechazado", StringComparison.OrdinalIgnoreCase)
                         => ($"RECHAZADO POR EL CLIENTE · {p.FechaRespuestaCliente:dd/MM/yyyy}", Rojo, Rojo),
-                    _ => ("Pendiente de aprobación del cliente", AmarilloBorde, AmarilloTexto),
+                    _ => null,
                 };
+                if (decision is not { } d) return;
+                var (texto, marco, tinta) = d;
 
                 der.Item().PaddingTop(8).Border(1.2f).BorderColor(marco).PaddingVertical(5).PaddingHorizontal(9)
                     .AlignCenter().Text(texto).FontSize(9.5f).Bold().FontColor(tinta);
@@ -239,19 +241,13 @@ public class GeneradorComprobantes : IGeneradorComprobantes
     }
 
     /// <summary>
-    /// Mientras el cliente no decidió, lleva su firma de conformidad además de
-    /// la del taller; ya aprobado o rechazado, solo la del taller.
+    /// Solo la firma del taller: el cliente confirma por WhatsApp o en persona
+    /// y el Administrador registra su respuesta en el sistema.
     /// </summary>
     private void FirmasPresupuesto(IContainer container, PresupuestoDiagnosticoDto p)
     {
-        var pendiente = !p.RespuestaCliente.Equals("Aprobado", StringComparison.OrdinalIgnoreCase)
-            && !p.RespuestaCliente.Equals("Rechazado", StringComparison.OrdinalIgnoreCase);
-
         container.Row(row =>
         {
-            if (pendiente)
-                row.ConstantItem(210).Element(e => LineaFirma(e, "Firma del cliente", "Conforme · Fecha: ____/____/______"));
-
             row.RelativeItem();
             row.ConstantItem(210).Element(e => LineaFirma(e, "Firma y sello", _taller.Nombre));
         });
